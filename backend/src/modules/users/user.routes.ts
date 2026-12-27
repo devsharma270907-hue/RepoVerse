@@ -12,6 +12,7 @@ import {
 import { deleteAccountSchema, githubTokenSchema } from './user.schema';
 import { sessionIdParamSchema } from '../workspace/workspace.schema';
 import { requireAuth } from '../../middleware/requireAuth';
+import { githubTokenRateLimit } from '../../middleware/rateLimiters';
 import { validate } from '../../middleware/validate';
 
 const router = Router();
@@ -36,6 +37,7 @@ router.delete(
 router.put(
   '/me/github-token',
   requireAuth,
+  githubTokenRateLimit,
   validate(githubTokenSchema),
   setGithubTokenHandler
 );

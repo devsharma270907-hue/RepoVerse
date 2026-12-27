@@ -12,20 +12,53 @@ import { logger } from '../../utils/logger';
 
 interface Job {
   userId: string;
+  analysisId?: string;
   task: () => Promise<void>;
 }
 
 const pending: Job[] = [];
 const activeUsers = new Set<string>();
 const cancelledUsers = new Set<string>();
+const cancelledAnalyses = new Set<string>();
 let running = 0;
 const MAX_GLOBAL_CONCURRENCY = 2;
 const MAX_CANCELLED_TRACKED = 10_000;
 
-export function enqueueAnalysis(userId: string, task: () => Promise<void>): void {
-  pending.push({ userId, task });
+export function enqueueAnalysis(
+  userId: string,
+  task: () => Promise<void>,
+  analysisId?: string
+): void {
+  pending.push({ userId, analysisId, task });
   // Defer so create() responses resolve before heavy work starts
   setImmediate(pump);
+}
+
+/**
+ * Cancels one specific analysis (drops it if still queued, and flags it so
+ * an in-flight pipeline aborts before persisting further data).
+ */
+export function cancelAnalysis(analysisId: string): boolean {
+  let dropped = false;
+  for (let i = pending.length - 1; i >= 0; i--) {
+    if (pending[i]?.analysisId === analysisId) {
+      pending.splice(i, 1);
+      dropped = true;
+    }
+  }
+  if (cancelledAnalyses.size >= MAX_CANCELLED_TRACKED) cancelledAnalyses.clear();
+  cancelledAnalyses.add(analysisId);
+  return dropped;
+}
+
+/** True if this specific analysis has been cancelled. */
+export function isAnalysisCancelled(analysisId: string): boolean {
+  return cancelledAnalyses.has(analysisId);
+}
+
+/** Clears an analysis cancellation marker once the job reaches terminal state. */
+export function clearCancelledAnalysis(analysisId: string): void {
+  cancelledAnalyses.delete(analysisId);
 }
 
 /**
@@ -80,5 +113,6 @@ export function resetQueueForTests(): void {
   pending.length = 0;
   activeUsers.clear();
   cancelledUsers.clear();
+  cancelledAnalyses.clear();
   running = 0;
 }

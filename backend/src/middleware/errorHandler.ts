@@ -11,10 +11,12 @@ import { captureException } from '../config/sentry';
  */
 export function errorHandler(
   err: unknown,
-  _req: Request,
+  req: Request,
   res: Response,
   _next: NextFunction
 ): void {
+  const requestId = req.requestId;
+
   if (err instanceof AppError) {
     if (err.statusCode >= 500) captureException(err);
     res.status(err.statusCode).json({
@@ -23,6 +25,7 @@ export function errorHandler(
         code: err.code,
         message: err.message,
         ...(err.fields ? { fields: err.fields } : {}),
+        ...(err.statusCode >= 500 && requestId ? { requestId } : {}),
       },
     });
     return;
@@ -49,10 +52,13 @@ export function errorHandler(
   }
 
   // Log WITHOUT any request body / token content (see utils/logger.ts rules)
-  logger.error(
-    'Unhandled error',
-    err instanceof Error ? err : new Error(String(err))
-  );
+  logger.error('Unhandled error', {
+    requestId,
+    method: req.method,
+    path: req.path,
+    error: err instanceof Error ? err.message : String(err),
+    stack: err instanceof Error ? err.stack : undefined,
+  });
   captureException(err);
 
   res.status(500).json({
@@ -63,6 +69,7 @@ export function errorHandler(
         env.NODE_ENV === 'production'
           ? 'Internal server error'
           : (known?.message ?? 'Internal server error'),
+      ...(requestId ? { requestId } : {}),
     },
   });
 }

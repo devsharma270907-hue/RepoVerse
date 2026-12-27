@@ -9,8 +9,10 @@ import { Request, Response, NextFunction } from 'express';
  * req.query, and req.params — mutating the objects in place instead of
  * reassigning them (reassignment breaks on Express 5).
  */
+const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function isInjectionKey(key: string): boolean {
-  return key.startsWith('$') || key.includes('.');
+  return key.startsWith('$') || key.includes('.') || DANGEROUS_KEYS.has(key);
 }
 
 function sanitizeInPlace(value: unknown): void {

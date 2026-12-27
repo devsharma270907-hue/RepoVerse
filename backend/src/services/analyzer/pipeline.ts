@@ -7,10 +7,17 @@ import { parseSourceDir, ParsedFile } from './parser';
 import { buildGraph } from './graphBuilder';
 import { scoreFiles, repoHealthScore } from './health';
 import { extensionOf } from './ignore';
-import { Analysis, AnalysisDocument, AnalysisStatus } from '../../modules/analyses/analysis.model';
+import {
+  Analysis,
+  AnalysisDocument,
+  AnalysisStatus,
+  FailureCategory,
+  TERMINAL_STATUSES,
+} from '../../modules/analyses/analysis.model';
 import { GraphNode, GraphNodeDocument } from '../../modules/graph/graphNode.model';
 import { GraphEdge, GraphEdgeDocument } from '../../modules/graph/graphEdge.model';
 import { FileSnapshot } from '../../modules/graph/fileSnapshot.model';
+import { FileEmbedding } from '../../modules/graph/fileEmbedding.model';
 import { Repo, RepoDocument } from '../../modules/repos/repo.model';
 import { resolveUserGithubToken } from '../../modules/users/githubToken.service';
 import {
@@ -19,20 +26,64 @@ import {
   pruneAnalysisEmbeddings,
 } from '../ai/embeddings';
 import { publishAnalysisUpdate } from '../../socket';
-import { isUserCancelled } from './queue';
+import { recordAnalysisMetric } from '../../utils/metrics';
+import {
+  clearCancelledAnalysis,
+  isAnalysisCancelled,
+  isUserCancelled,
+} from './queue';
 import fs from 'fs';
 
 /**
- * Analysis pipeline (PRD §10.1) — Phase 2.
+ * Analysis pipeline (PRD §10.1) — Phase 2 / hardened in Phase 1.
  *
- * fetching → parsing → building_graph → done
+ * queued → fetching → parsing → building_graph → done | failed | cancelled
  *   fetching      : metadata re-validation + shallow clone (temp workspace)
- *   parsing       : ts-morph symbols / imports / calls
+ *   parsing       : ts-morph / Python / fallback symbols & imports
  *   building_graph: nodes/edges persistence, SCC cycles, health scores
  *
- * Repo source lives ONLY in the temp workspace and is deleted in a
- * finally block — nothing outside the derived graph is retained (PRD §10.5).
+ * Safe transition rule: `step()` and `fail()` never overwrite a terminal
+ * state (`done`, `failed`, `cancelled`). Repo source lives ONLY in the temp
+ * workspace and is deleted in a finally block.
  */
+
+export function classifyFailure(code: string): FailureCategory {
+  if (code === 'ANALYSIS_CANCELLED') return 'cancelled';
+  if (code === 'ANALYSIS_TIMEOUT') return 'timeout';
+  if (code === 'REPO_TOO_LARGE' || code === 'ANALYSIS_LIMIT_EXCEEDED') {
+    return 'resource_limit';
+  }
+  if (code === 'GITHUB_ERROR' || code === 'GITHUB_UNAVAILABLE') return 'github';
+  if (
+    code === 'REPO_NOT_ACCESSIBLE' ||
+    code === 'REPO_UNSUPPORTED_LANGUAGE' ||
+    code === 'INVALID_REQUEST' ||
+    code === 'NOT_FOUND'
+  ) {
+    return 'user_error';
+  }
+  return 'internal';
+}
+
+function shouldAbort(userId: unknown, analysisId: string): boolean {
+  return isUserCancelled(userId) || isAnalysisCancelled(analysisId);
+}
+
+async function cleanupPartialArtifacts(analysisId: string): Promise<void> {
+  try {
+    await Promise.all([
+      GraphNode.deleteMany({ analysisId }),
+      GraphEdge.deleteMany({ analysisId }),
+      FileSnapshot.deleteMany({ analysisId }),
+      FileEmbedding.deleteMany({ analysisId }),
+    ]);
+  } catch (err) {
+    logger.warn(
+      'Failed to clean up partial analysis artifacts',
+      err instanceof Error ? err : new Error(String(err))
+    );
+  }
+}
 
 async function step(
   userId: unknown,
@@ -41,11 +92,18 @@ async function step(
   patch: Partial<
     Pick<
       AnalysisDocument,
-      'status' | 'progress' | 'commitSha' | 'summary' | 'startedAt' | 'error' | 'cycles'
+      'status' | 'progress' | 'commitSha' | 'summary' | 'startedAt' | 'error' | 'cycles' | 'attempts'
     >
   >
-): Promise<void> {
-  await Analysis.updateOne({ _id: analysisId }, { $set: patch });
+): Promise<boolean> {
+  if (shouldAbort(userId, analysisId)) return false;
+
+  const res = await Analysis.updateOne(
+    { _id: analysisId, status: { $nin: [...TERMINAL_STATUSES] } },
+    { $set: patch }
+  );
+  if (res.matchedCount === 0) return false;
+
   publishAnalysisUpdate(userId, {
     analysisId,
     repoId: String(repoId),
@@ -54,6 +112,7 @@ async function step(
     ...(patch.error ? { error: patch.error } : {}),
     ...(patch.summary ? { summary: patch.summary } : {}),
   });
+  return true;
 }
 
 async function fail(
@@ -64,39 +123,57 @@ async function fail(
   message: string
 ): Promise<void> {
   const error = { code, message };
-  await Analysis.updateOne(
-    { _id: analysisId },
+  const failureCategory = classifyFailure(code);
+
+  const res = await Analysis.updateOne(
+    { _id: analysisId, status: { $nin: [...TERMINAL_STATUSES] } },
     {
       $set: {
         status: 'failed' satisfies AnalysisStatus,
         progress: 100,
         error,
+        failureCategory,
         finishedAt: new Date(),
       },
     }
   );
-  publishAnalysisUpdate(userId, {
-    analysisId,
-    repoId: String(repoId),
-    status: 'failed',
-    progress: 100,
-    error,
-  });
+
+  // Always clean partial derived records on failure or cancellation
+  await cleanupPartialArtifacts(analysisId);
+
+  if (res.modifiedCount > 0) {
+    recordAnalysisMetric('failed');
+    publishAnalysisUpdate(userId, {
+      analysisId,
+      repoId: String(repoId),
+      status: 'failed',
+      progress: 100,
+      error,
+    });
+  }
 }
 
 export async function runAnalysis(analysisId: string): Promise<void> {
   const analysis = await Analysis.findById(analysisId);
-  if (!analysis || analysis.status === 'done') return;
+  if (!analysis || TERMINAL_STATUSES.includes(analysis.status)) {
+    clearCancelledAnalysis(analysisId);
+    return;
+  }
 
   const repo = await Repo.findById(analysis.repoId);
   if (!repo) {
     await fail(analysis.userId, analysis.repoId, analysisId, 'NOT_FOUND', 'Repository record missing');
+    clearCancelledAnalysis(analysisId);
     return;
   }
 
   try {
     await withAnalysisTimeout(execute(repo, analysisId));
   } catch (err) {
+    if (shouldAbort(analysis.userId, analysisId)) {
+      await cleanupPartialArtifacts(analysisId);
+      return;
+    }
     if (err instanceof AppError) {
       await fail(analysis.userId, analysis.repoId, analysisId, err.code, err.message);
     } else {
@@ -112,6 +189,8 @@ export async function runAnalysis(analysisId: string): Promise<void> {
         'Analysis failed — see server logs'
       );
     }
+  } finally {
+    clearCancelledAnalysis(analysisId);
   }
 }
 
@@ -119,23 +198,28 @@ async function execute(repo: RepoDocument, analysisId: string): Promise<void> {
   const userId = repo.userId;
   const repoId = repo._id;
 
-  // Account deletion cancels this job — never clone or persist on its behalf.
-  if (isUserCancelled(userId)) return;
+  // Account deletion or analysis cancellation aborts before cloning/writing.
+  if (shouldAbort(userId, analysisId)) return;
 
   // 1. Re-validate repo before any work (may have changed/been deleted upstream).
   //    The user's encrypted PAT (when connected) authorizes private repos for
   //    metadata, clone and on-demand source reads.
-  await step(userId, repoId, analysisId, {
+  const started = await step(userId, repoId, analysisId, {
     status: 'fetching',
     progress: 5,
     startedAt: new Date(),
+    attempts: 1,
     error: undefined,
   });
+  if (!started) return;
   const token = await resolveUserGithubToken(String(repo.userId));
   const meta = await fetchRepoMeta(repo.githubOwner, repo.githubName, token);
+  if (shouldAbort(userId, analysisId)) return;
 
   // 2. Shallow clone into temp workspace
-  await step(userId, repoId, analysisId, { status: 'fetching', progress: 20 });
+  if (!(await step(userId, repoId, analysisId, { status: 'fetching', progress: 20 }))) {
+    return;
+  }
   const cloned = await cloneRepo(meta.owner, meta.name, repo.branch, token);
 
   try {
@@ -206,7 +290,10 @@ async function execute(repo: RepoDocument, analysisId: string): Promise<void> {
     const healths = scoreFiles(built);
 
     // 5. Persist nodes + edges (scoped to this analysis + user)
-    if (isUserCancelled(userId)) return;
+    if (shouldAbort(userId, analysisId)) {
+      await cleanupPartialArtifacts(analysisId);
+      return;
+    }
     const nodeDocs: Partial<GraphNodeDocument>[] = built.nodes.map((n) => ({
       analysisId: analysisId as never,
       repoId: repo._id,
@@ -289,7 +376,10 @@ async function execute(repo: RepoDocument, analysisId: string): Promise<void> {
     }
 
     // 6. Finalize with summary + cycles
-    if (isUserCancelled(userId)) return;
+    if (shouldAbort(userId, analysisId)) {
+      await cleanupPartialArtifacts(analysisId);
+      return;
+    }
     const langCounts = new Map<string, number>();
     for (const file of parse.files) {
       const ext = extensionOf(file.path);
@@ -320,7 +410,15 @@ async function execute(repo: RepoDocument, analysisId: string): Promise<void> {
       cycles: built.cycles,
       finishedAt: new Date(),
     };
-    await Analysis.updateOne({ _id: analysisId }, { $set: finalUpdate });
+    const finalRes = await Analysis.updateOne(
+      { _id: analysisId, status: { $nin: [...TERMINAL_STATUSES] } },
+      { $set: finalUpdate }
+    );
+    if (finalRes.modifiedCount === 0) {
+      await cleanupPartialArtifacts(analysisId);
+      return;
+    }
+    recordAnalysisMetric('done');
     publishAnalysisUpdate(userId, {
       analysisId,
       repoId: String(repoId),
@@ -329,17 +427,30 @@ async function execute(repo: RepoDocument, analysisId: string): Promise<void> {
       summary,
     });
 
-    // Bound snapshot growth: keep this analysis + its predecessor only —
-    // enough for one more diff-aware refresh, no unbounded history.
+    // Guard against older analyses overwriting/pruning newer results:
+    // keep the two most recent completed analyses' snapshots and vectors.
+    const latestTwo = await Analysis.find({
+      repoId: repo._id,
+      userId: repo.userId,
+      status: 'done',
+      isDeleted: false,
+    })
+      .sort({ finishedAt: -1 })
+      .limit(2)
+      .select('_id')
+      .lean();
+    const keepIds = latestTwo.map((a) => a._id);
+    if (keepIds.length === 0) {
+      keepIds.push(analysisId as never);
+    }
+
     await FileSnapshot.deleteMany({
       repoId: repo._id,
-      analysisId: { $nin: [analysisId, previous?._id].filter((id) => id != null) },
+      analysisId: { $nin: keepIds },
     });
 
-    // Same retention for vectors — keeps the previous analysis' embeddings so
-    // the next refresh can reuse unchanged files without provider calls.
     try {
-      await pruneAnalysisEmbeddings(repo._id, [analysisId, previous?._id]);
+      await pruneAnalysisEmbeddings(repo._id, keepIds);
     } catch (pruneErr) {
       logger.warn(
         'Failed to prune old embeddings',

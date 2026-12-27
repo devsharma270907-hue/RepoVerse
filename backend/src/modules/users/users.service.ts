@@ -11,6 +11,11 @@ import { Explanation } from '../ai/explanation.model';
 import { AiUsage } from '../ai/usage.model';
 import { SavedView } from '../workspace/savedView.model';
 import { PinnedFinding } from '../workspace/pinnedFinding.model';
+import { ArchitectureSnapshot } from '../architecture/architectureSnapshot.model';
+import { ImpactReport } from '../insights/impactReport.model';
+import { Conversation } from '../ai/conversation.model';
+import { ConversationMessage } from '../ai/conversationMessage.model';
+import { DebtSnapshot } from '../insights/debtSnapshot.model';
 import { cancelUserJobs } from '../../services/analyzer/queue';
 
 /**
@@ -40,6 +45,11 @@ export async function deleteAccount(userId: string): Promise<void> {
     AiUsage.deleteMany({ userId }),
     SavedView.deleteMany({ userId }),
     PinnedFinding.deleteMany({ userId }),
+    ArchitectureSnapshot.deleteMany({ userId }),
+    ImpactReport.deleteMany({ userId }),
+    Conversation.deleteMany({ userId }),
+    ConversationMessage.deleteMany({ userId }),
+    DebtSnapshot.deleteMany({ userId }),
     LoginAttempt.deleteMany({ email: user.email }),
   ]);
 

@@ -34,6 +34,7 @@ export interface CycleInfo {
   path: string[]; // file paths forming the cycle, in order
   length: number;
   severity: 'low' | 'medium' | 'high';
+  breakPoint?: { from: string; to: string };
 }
 
 export interface BuiltGraph {
@@ -61,7 +62,18 @@ export function isEntryFile(relPath: string): boolean {
 /** Tarjan SCC over the file import graph. */
 export function detectCycles(files: ParsedFile[]): CycleInfo[] {
   const graph = new Map<string, string[]>();
-  for (const file of files) graph.set(file.path, [...file.imports]);
+  const fanInCount = new Map<string, number>();
+  for (const file of files) {
+    graph.set(file.path, [...file.imports]);
+    if (!fanInCount.has(file.path)) fanInCount.set(file.path, 0);
+  }
+  for (const file of files) {
+    for (const target of file.imports) {
+      if (graph.has(target)) {
+        fanInCount.set(target, (fanInCount.get(target) ?? 0) + 1);
+      }
+    }
+  }
 
   const indexMap = new Map<string, number>();
   const lowlink = new Map<string, number>();
@@ -104,13 +116,39 @@ export function detectCycles(files: ParsedFile[]): CycleInfo[] {
   }
 
   return sccs.map((scc) => {
-    // rotate so the path reads as a loop a → b → c → a
-    const path = [...scc];
-    const fanIns = scc.map((p) => files.find((f) => f.path === p)?.imports.length ?? 0);
-    const maxFan = Math.max(0, ...fanIns);
+    // Reverse Tarjan pop order so paths follow import direction more naturally
+    const ordered = [...scc].reverse();
+    const sccSet = new Set(ordered);
+
+    // Weight severity by actual fan-in of the involved files (PRD §4.4)
+    const maxFanIn = Math.max(0, ...ordered.map((p) => fanInCount.get(p) ?? 0));
     const severity: CycleInfo['severity'] =
-      scc.length >= 4 || maxFan >= 5 ? 'high' : scc.length >= 3 ? 'medium' : 'low';
-    return { path, length: scc.length, severity };
+      ordered.length >= 4 || maxFanIn >= 5
+        ? 'high'
+        : ordered.length >= 3 || maxFanIn >= 3
+          ? 'medium'
+          : 'low';
+
+    // Suggest breaking the cycle at the edge pointing into the lowest-fan-in node
+    let breakPoint: { from: string; to: string } | undefined;
+    let lowestTargetFanIn = Infinity;
+    for (const from of ordered) {
+      for (const to of graph.get(from) ?? []) {
+        if (!sccSet.has(to) || from === to) continue;
+        const targetFanIn = fanInCount.get(to) ?? 0;
+        if (targetFanIn < lowestTargetFanIn) {
+          lowestTargetFanIn = targetFanIn;
+          breakPoint = { from, to };
+        }
+      }
+    }
+
+    return {
+      path: ordered,
+      length: ordered.length,
+      severity,
+      ...(breakPoint ? { breakPoint } : {}),
+    };
   });
 }
 

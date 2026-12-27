@@ -11,6 +11,9 @@ declare global {
       name: string;
       sid?: string; // refresh-session id from the access token
     }
+    interface Request {
+      requestId?: string;
+    }
   }
 }
 

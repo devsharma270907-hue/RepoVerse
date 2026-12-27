@@ -8,6 +8,7 @@ import insightsRoutes from '../modules/insights/insights.routes';
 import aiRoutes from '../modules/ai/ai.routes';
 import workspaceRoutes from '../modules/workspace/workspace.routes';
 import githubRoutes from '../modules/github/github.routes';
+import evolutionRoutes from '../modules/evolution/evolution.routes';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.use('/insights', insightsRoutes);
 router.use('/ai', aiRoutes);
 router.use('/workspace', workspaceRoutes);
 router.use('/github', githubRoutes);
+router.use('/evolution', evolutionRoutes);
 
 export default router;

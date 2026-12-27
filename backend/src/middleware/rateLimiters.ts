@@ -53,3 +53,16 @@ export const aiRateLimit = rateLimit({
     'Too many AI requests — please slow down'
   ),
 });
+
+/** GitHub PAT validation triggers an outbound GitHub API call per request. */
+export const githubTokenRateLimit = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: userKey,
+  handler: limitHandler(
+    'RATE_LIMIT_EXCEEDED',
+    'Too many GitHub token validation attempts — please wait a minute'
+  ),
+});

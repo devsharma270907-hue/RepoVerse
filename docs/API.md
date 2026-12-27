@@ -1,8 +1,12 @@
 # RepoVerse API Reference
 
 Base URL: `http://localhost:5000/api/v1` (configurable via `PORT`).
-All responses are JSON unless noted. Source code from analyzed repositories is
-**never** persisted — only derived graph data and summaries are stored.
+All responses are JSON unless noted. Raw repository source files from analyzed
+repositories are **never** persisted — only derived graph data and summaries are
+stored. For cached AI explanations (`POST /ai/analyses/:id/explain`), the
+secret-redacted source excerpt shown to the model is cached inside the
+`Explanation` document (`source.text`) so the UI can display grounded context on
+cache hits.
 
 The reference client is the React SPA in [`../frontend`](../frontend/README.md);
 its `src/api/` layer mirrors every endpoint below.
@@ -83,12 +87,15 @@ Exceeding a limit returns `429 RATE_LIMIT_EXCEEDED`. The AI endpoints also have
 a monthly per-user token budget (`AI_MONTHLY_TOKEN_BUDGET_PER_USER`, default
 200 000) → `429 AI_BUDGET_EXCEEDED`.
 
-### Health checks
+### Health checks & observability
 
 | Method | Path | Auth | Response |
 | --- | --- | --- | --- |
 | GET | `/health` | — | `{ success: true, data: { status: "ok" } }` (liveness, no DB) |
 | GET | `/ready` | — | 200 `{ status: "ready" }` or 503 `SERVICE_UNAVAILABLE` (DB) |
+| GET | `/metrics` | — | 200 operational counters (`uptimeSeconds`, `http`, `analyses`, `memoryMb`) — no secrets or source |
+
+Every response includes an `X-Request-Id` correlation header (echoing a safe incoming `X-Request-Id` or generating a UUID). Unexpected `5xx` errors also include `error.requestId`.
 
 ---
 
@@ -356,7 +363,16 @@ Poll status/progress.
 }
 ```
 
-Statuses: `queued → fetching → parsing → building_graph → done | failed`.
+Statuses: `queued → fetching → parsing → building_graph → done | failed | cancelled`.
+Non-done analyses may include `failureCategory`: `user_error | github | timeout | resource_limit | internal | cancelled`, along with `attempts`, `startedAt`, `finishedAt`, and `cancelledAt`.
+
+### POST `/analyses/:id/cancel`
+
+Cancels a `queued` or active analysis owned by the caller. Drops the job if queued, aborts in-flight execution before persisting further data, deletes any partial derived graph artifacts, and emits a Socket.io `analysis:update` event with `status: "cancelled"`.
+
+- `200` → `{ success: true, data: { analysis } }`
+- `404` → analysis not found or owned by another user
+- `409` → `ANALYSIS_NOT_ACTIVE` (already `done`, `failed`, or `cancelled`)
 A completed analysis carries `summary`:
 
 ```json
@@ -604,6 +620,49 @@ request body of an AI call.
 
 ---
 
+### Technical Debt Radar (Phase 5)
+
+Extends the existing Code Health Score (`GET /insights/:id/health`, preserved unchanged) with explainable technical debt prioritization, stable finding fingerprints for historical comparison, paginated dashboard APIs, Markdown/JSON reports, and grounded AI remediation suggestions.
+
+| Method | Path | Query / Params | Description |
+| --- | --- | --- | --- |
+| GET | `/insights/:id/debt` | — | Debt overview (`totalDebtScore`, `repoHealthScore`, distributions, top `hotspots`) |
+| GET | `/insights/:id/debt/findings` | `category?`, `severity?`, `path?`, `heuristic?`, `sort?`, `page?`, `limit?` | Filtered, sorted, paginated findings list |
+| GET | `/insights/:id/debt/findings/:findingId` | `findingId` (16-hex fingerprint) | Single finding detail + related findings in same file |
+| POST | `/insights/:id/debt/findings/:findingId/remediate` | — | Grounded Claude remediation explanation & trade-offs (`aiRateLimit` + `aiBudget`; `applied: false`) |
+| GET | `/insights/:id/debt/distributions` | — | Severity & category distributions |
+| GET | `/insights/:id/debt/hotspots` | — | Ranked file-level debt hotspots |
+| GET | `/insights/:id/debt/report` | `format=json\|markdown` | Full report export |
+| GET | `/insights/:id/debt/compare/:otherAnalysisId` | — | Historical diff: new, resolved, persistent, increased/decreased severity |
+
+### Change Impact Simulator (Phase 3)
+
+Extends `GET /insights/:id/impact` (preserved unchanged) with hypothetical static change-impact simulation, dependency exploration, persisted reports, and JSON/Markdown exports. Explicitly distinguishes `confirmed` (`imports`, `defines`) from `inferred` (`calls`, `extends`) relationships.
+
+| Method | Path | Body / Query | Description |
+| --- | --- | --- | --- |
+| POST | `/insights/:id/impact/simulate` | `{ target, changeType, scope?, maxDepth? }` | Run static impact simulation and persist report (`201`). `changeType`: `modify_signature \| remove_method \| rename_symbol \| change_module_interface \| remove_import \| change_class_implementation` |
+| GET | `/insights/:id/impact/explore` | `target=<key>&maxDepth=3` | Component dependency explorer (callers, callees, subclasses, superclasses, imports, paths) |
+| GET | `/insights/:id/impact/reports` | — | List saved simulation reports for this analysis |
+| GET | `/insights/:id/impact/reports/:reportId` | — | Retrieve a single saved impact report |
+| GET | `/insights/:id/impact/reports/:reportId/export` | `format=json\|markdown` | Export impact report as JSON or downloadable Markdown attachment |
+
+### Architectural X-Ray (Phase 2)
+
+All endpoints are owner-scoped (`404` on cross-user access), reuse the persisted analysis graph (no re-parsing), and cache derived results per `analysisId` / `commitSha` inside `ArchitectureSnapshot`.
+
+| Method | Path | Query Params | Description |
+| --- | --- | --- | --- |
+| GET | `/insights/:id/architecture` | — | Full overview: `primaryPattern`, `patternConfidence`, ranked `patterns`, `layers`, `entryPoints`, `metrics`, top `findings` |
+| GET | `/insights/:id/architecture/layers` | — | Detected layers and layer-to-layer dependency matrix (`unexpected`, `reason`) |
+| GET | `/insights/:id/architecture/modules` | `layer?`, `role?` | All detected modules with role (`entrypoint`, `hub`, `orchestrator`, `leaf`, `isolated`, `standard`) and instability |
+| GET | `/insights/:id/architecture/module` | `module=<id>` | Single module inspection: incoming/outgoing module deps, findings, and file components |
+| GET | `/insights/:id/architecture/relationships` | — | Module-to-module and layer-to-layer relationships with `crossLayer`, `unexpected`, and `isCircular` flags |
+| GET | `/insights/:id/architecture/findings` | `severity?` (`low\|medium\|high`) | Evidence-backed findings (`UNEXPECTED_LAYER_DEPENDENCY`, `CIRCULAR_ARCHITECTURE`, `ARCHITECTURAL_BOTTLENECK`, `ISOLATED_MODULES`, `HIGH_MODULE_COUPLING`) |
+| GET | `/insights/:id/architecture/metrics` | — | Architectural metrics including `crossLayerRatio` and `modularityScore` (0–100) |
+
+---
+
 ## AI — `/ai/analyses/:id`
 
 Every AI route requires auth, a per-minute rate limit and the monthly token
@@ -685,6 +744,19 @@ candidates. Falls back to deterministic keyword results on provider failure.
 
 ---
 
+### Conversational Ask Your Codebase (Phase 4)
+
+All conversation endpoints enforce authentication, strict owner isolation (`404` on cross-user access), `aiRateLimit`, and monthly `aiBudget` on message/analysis calls. Citations and execution-flow steps are filtered strictly to retrieved repository evidence (no invented filenames or symbols).
+
+| Method | Path | Body / Query | Description |
+| --- | --- | --- | --- |
+| POST | `/ai/analyses/:id/conversations` | `{ title? }` | Create a repository/analysis-scoped conversation (`201`) |
+| GET | `/ai/analyses/:id/conversations` | — | List user's conversations for an analysis |
+| GET | `/ai/conversations/:conversationId` | — | Read conversation metadata and full message history |
+| DELETE | `/ai/conversations/:conversationId` | — | Soft-delete conversation and remove its messages |
+| GET | `/ai/conversations/:conversationId/evidence` | `query=<text>` | Run hybrid retrieval (keyword + symbol + vector + graph + architecture) without invoking Claude |
+| POST | `/ai/conversations/:conversationId/messages` | `{ question }` | Send follow-up question (route-scoped `32kb` limit), persist grounded answer with citations, execution flow, and limitations |
+
 ## Workspace — `/workspace`
 
 ### GET `/workspace/views/:id`
@@ -718,6 +790,20 @@ Partial update; at least one field is required.
 `200 → data: { id, deleted: true }` (soft delete).
 
 ---
+
+## Evolution — `/evolution` (Phase 6)
+
+Commit intelligence, structural/architectural version comparison, historical timelines strictly from recorded analyses, Change Impact Simulator integration for commits, and Markdown/JSON report exports.
+
+| Method | Path | Body / Query | Description |
+| --- | --- | --- | --- |
+| GET | `/evolution/repos/:id/commits` | `page?`, `limit?` | Commit history metadata from GitHub API |
+| GET | `/evolution/repos/:id/commits/:sha` | — | Commit metadata + changed files (`400` on invalid SHA) |
+| POST | `/evolution/repos/:id/commits/:sha/analyze` | `{ explain?: boolean }` | Static commit impact analysis via Change Impact Simulator + optional grounded Claude explanation (`aiRateLimit` + `aiBudget`) |
+| GET | `/evolution/repos/:id/history` | — | Historical timeline across recorded completed analyses (`completeness`: `none \| single_snapshot \| multi_snapshot`) |
+| GET | `/evolution/compare/:baseId/:headId` | — | Full diff across files, symbols, dependency edges, cycles, architecture, languages, health, and debt |
+| GET | `/evolution/compare/:baseId/:headId/architecture` | — | Focused architectural evolution diff |
+| GET | `/evolution/compare/:baseId/:headId/export` | `format=json\|markdown` | Export evolution report as JSON or downloadable Markdown |
 
 ## Real-time updates (Socket.io)
 

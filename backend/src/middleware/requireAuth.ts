@@ -31,9 +31,26 @@ export async function requireAuth(
       throw new AppError(401, 'TOKEN_INVALID', 'Access token invalid');
     }
 
-    const user = await User.findById(payload.sub).select('name email').lean();
+    const user = await User.findById(payload.sub)
+      .select('name email refreshTokens.sessionId refreshTokens.used refreshTokens.expiresAt')
+      .lean();
     if (!user) {
       throw new AppError(401, 'TOKEN_INVALID', 'Access token invalid');
+    }
+
+    // Immediate revocation check: if the token carries a session id (`sid`),
+    // ensure that session still has an active (unused, unexpired) refresh entry.
+    if (payload.sid) {
+      const now = Date.now();
+      const sessionActive = (user.refreshTokens ?? []).some(
+        (t) =>
+          t.sessionId === payload.sid &&
+          !t.used &&
+          new Date(t.expiresAt).getTime() > now
+      );
+      if (!sessionActive) {
+        throw new AppError(401, 'TOKEN_INVALID', 'Session has been revoked');
+      }
     }
 
     req.user = {

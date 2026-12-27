@@ -8,10 +8,19 @@ import rateLimit from 'express-rate-limit';
 import morgan from 'morgan';
 import { env, isDev } from './config/env';
 import { logger } from './utils/logger';
+import { requestIdMiddleware } from './middleware/requestId';
+import { getMetricsSnapshot, recordHttpResponse } from './utils/metrics';
 import routes from './routes';
 import { errorHandler } from './middleware/errorHandler';
 
 const app = express();
+
+// Correlation ID & lightweight response metrics (no payloads, no PII)
+app.use(requestIdMiddleware);
+app.use((_req, res, next) => {
+  res.on('finish', () => recordHttpResponse(res.statusCode));
+  next();
+});
 
 // ── Health & readiness (blueprint Section 4) ────────────────────────────
 // Mounted BEFORE heavy middleware so a bad config never blocks them.
@@ -31,6 +40,11 @@ app.get('/ready', (_req, res) => {
     success: false,
     error: { code: 'SERVICE_UNAVAILABLE', message: 'Database not connected' },
   });
+});
+
+// GET /metrics — operational counters (no secrets, no source code)
+app.get('/metrics', (_req, res) => {
+  res.status(200).json({ success: true, data: getMetricsSnapshot() });
 });
 
 // ── Middleware stack (order matters — blueprint Section 4) ──────────────

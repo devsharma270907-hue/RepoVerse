@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { get } from './analyses.controller';
+import { cancel, get } from './analyses.controller';
 import {
   createPin,
   getReport,
@@ -19,6 +19,9 @@ router.use('/', requireAuth);
 
 // GET /api/v1/analyses/:id — poll analysis status/progress
 router.get('/:id', validate(idParamSchema), get);
+
+// POST /api/v1/analyses/:id/cancel — cancel an active analysis
+router.post('/:id/cancel', validate(idParamSchema), cancel);
 
 // GET /api/v1/analyses/:id/pins — pinned findings (PRD Phase 3)
 router.get('/:id/pins', validate(idParamSchema), listPins);

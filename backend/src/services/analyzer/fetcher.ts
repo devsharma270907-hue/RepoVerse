@@ -211,6 +211,128 @@ export async function discoverRepos(opts: {
   };
 }
 
+export interface CommitSummary {
+  sha: string;
+  message: string;
+  authorName: string;
+  authorEmail: string | null;
+  authoredAt: string;
+  htmlUrl: string;
+}
+
+export interface CommitFileChange {
+  filename: string;
+  status: 'added' | 'removed' | 'modified' | 'renamed' | 'copied' | 'changed' | 'unchanged';
+  previousFilename?: string;
+  additions: number;
+  deletions: number;
+  changes: number;
+}
+
+export interface CommitDetail extends CommitSummary {
+  stats: { additions: number; deletions: number; total: number };
+  files: CommitFileChange[];
+  parentShas: string[];
+}
+
+const COMMIT_SHA_RE = /^[0-9a-fA-F]{7,40}$/;
+
+export function isValidCommitSha(sha: string): boolean {
+  return COMMIT_SHA_RE.test(sha.trim());
+}
+
+/** Retrieves commit history metadata from GitHub API (never clones). */
+export async function fetchCommitHistory(
+  owner: string,
+  name: string,
+  branch: string,
+  token?: string,
+  page = 1,
+  limit = 20
+): Promise<CommitSummary[]> {
+  const safePage = Math.max(1, Math.floor(page));
+  const safeLimit = Math.min(Math.max(1, Math.floor(limit)), 100);
+  const data = await ghFetch<
+    Array<{
+      sha: string;
+      html_url: string;
+      commit: {
+        message: string;
+        author: { name?: string; email?: string; date?: string } | null;
+      };
+    }>
+  >(
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits?sha=${encodeURIComponent(branch)}&per_page=${safeLimit}&page=${safePage}`,
+    token
+  );
+
+  return (data ?? []).map((item) => ({
+    sha: item.sha,
+    message: item.commit?.message?.split('\n')[0] ?? '',
+    authorName: item.commit?.author?.name ?? 'unknown',
+    authorEmail: item.commit?.author?.email ?? null,
+    authoredAt: item.commit?.author?.date ?? '',
+    htmlUrl: item.html_url,
+  }));
+}
+
+/** Retrieves single commit metadata + changed file list from GitHub API. */
+export async function fetchCommitDetail(
+  owner: string,
+  name: string,
+  sha: string,
+  token?: string
+): Promise<CommitDetail> {
+  if (!isValidCommitSha(sha)) {
+    throw new AppError(400, 'INVALID_REQUEST', 'Invalid commit SHA format (expected 7–40 hex characters)');
+  }
+
+  const data = await ghFetch<{
+    sha: string;
+    html_url: string;
+    commit: {
+      message: string;
+      author: { name?: string; email?: string; date?: string } | null;
+    };
+    parents?: Array<{ sha: string }>;
+    stats?: { additions?: number; deletions?: number; total?: number };
+    files?: Array<{
+      filename: string;
+      status: CommitFileChange['status'];
+      previous_filename?: string;
+      additions?: number;
+      deletions?: number;
+      changes?: number;
+    }>;
+  }>(
+    `/repos/${encodeURIComponent(owner)}/${encodeURIComponent(name)}/commits/${encodeURIComponent(sha.trim())}`,
+    token
+  );
+
+  return {
+    sha: data.sha,
+    message: data.commit?.message ?? '',
+    authorName: data.commit?.author?.name ?? 'unknown',
+    authorEmail: data.commit?.author?.email ?? null,
+    authoredAt: data.commit?.author?.date ?? '',
+    htmlUrl: data.html_url,
+    parentShas: (data.parents ?? []).map((p) => p.sha),
+    stats: {
+      additions: data.stats?.additions ?? 0,
+      deletions: data.stats?.deletions ?? 0,
+      total: data.stats?.total ?? 0,
+    },
+    files: (data.files ?? []).map((f) => ({
+      filename: f.filename,
+      status: f.status,
+      ...(f.previous_filename ? { previousFilename: f.previous_filename } : {}),
+      additions: f.additions ?? 0,
+      deletions: f.deletions ?? 0,
+      changes: f.changes ?? 0,
+    })),
+  };
+}
+
 export interface RepoMeta {
   owner: string;
   name: string;

@@ -34,22 +34,30 @@ export function toPublicAnalysis(analysis: {
   repoId: unknown;
   status: string;
   progress: number;
+  attempts?: number;
   commitSha?: string;
   error?: { code: string; message: string } | null;
+  failureCategory?: string | null;
   summary?: unknown;
   createdAt: Date;
+  startedAt?: Date | null;
   finishedAt?: Date | null;
+  cancelledAt?: Date | null;
 }) {
   return {
     id: String(analysis._id),
     repoId: String(analysis.repoId),
     status: analysis.status,
     progress: analysis.progress,
+    attempts: analysis.attempts ?? 0,
     commitSha: analysis.commitSha,
     error: analysis.error ?? null,
+    failureCategory: analysis.failureCategory ?? null,
     summary: analysis.summary ?? null,
     createdAt: analysis.createdAt,
+    startedAt: analysis.startedAt ?? null,
     finishedAt: analysis.finishedAt ?? null,
+    cancelledAt: analysis.cancelledAt ?? null,
   };
 }
 

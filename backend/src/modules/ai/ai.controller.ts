@@ -140,11 +140,15 @@ export async function explainNode(
           truncated: fullText.length > env.AI_EXPLAIN_MAX_SOURCE_CHARS,
         };
 
-    // Compact graph context: imports / callers / callees
-    const edges = await GraphEdge.find({ analysisId: analysis._id })
+    // Compact graph context: imports / callers / callees via indexed $or query
+    const fKey = fileKey(path);
+    const lookupKeys = isSymbol ? [fKey, nodeKey] : [fKey];
+    const edges = await GraphEdge.find({
+      analysisId: analysis._id,
+      $or: [{ from: { $in: lookupKeys } }, { to: { $in: lookupKeys } }],
+    })
       .select('from to kind')
       .lean();
-    const fKey = fileKey(path);
     const imports = edges
       .filter((e) => e.kind === 'imports' && e.from === fKey)
       .map((e) => toPlain(e.to));
@@ -327,10 +331,9 @@ function mergeSemanticCandidates(
 
 /**
  * POST /api/v1/ai/analyses/:id/search  body: { query }
- * Smart Search (PRD §4.7): keyword ranking over this analysis' graph + an
- * LLM synthesis pass over the top candidates (when AI is configured).
- * v1 note: vector index (Atlas) is the Phase-3+ upgrade path; retrieval is
- * graph-derived so the endpoint works with zero external dependencies.
+ * Smart Search (PRD §4.7): keyword ranking merged with Atlas/cosine semantic
+ * vector search over this analysis' graph, plus an LLM synthesis pass over
+ * the top candidates when AI is configured.
  */
 export async function smartSearch(
   req: Request,

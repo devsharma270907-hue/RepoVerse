@@ -324,15 +324,16 @@ export function cosineSimilarity(a: number[], b: number[]): number {
   return dot / Math.sqrt(normA * normB);
 }
 
-/** Flips once when the deployment has no Atlas vector index. */
-let atlasUnavailable = false;
+/** TTL backoff when Atlas vector search is unavailable (avoids permanent disable). */
+const ATLAS_RETRY_BACKOFF_MS = 5 * 60 * 1000;
+let atlasRetryAfter = 0;
 
 async function atlasVectorSearch(
   analysisId: string,
   queryVector: number[],
   limit: number
 ): Promise<SemanticHit[] | null> {
-  if (atlasUnavailable) return null;
+  if (Date.now() < atlasRetryAfter) return null;
 
   try {
     const docs = (await FileEmbedding.aggregate([
@@ -355,6 +356,7 @@ async function atlasVectorSearch(
       },
     ])) as Array<{ path?: string; score?: number }>;
 
+    atlasRetryAfter = 0;
     return docs
       .filter((doc): doc is { path: string; score?: number } =>
         Boolean(doc.path)
@@ -364,7 +366,7 @@ async function atlasVectorSearch(
         score: Number(doc.score ?? 0),
       }));
   } catch (err) {
-    atlasUnavailable = true;
+    atlasRetryAfter = Date.now() + ATLAS_RETRY_BACKOFF_MS;
     logger.warn(
       'Atlas $vectorSearch unavailable — using in-process cosine fallback',
       err instanceof Error ? err : new Error(String(err))

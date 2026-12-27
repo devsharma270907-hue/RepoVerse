@@ -7,7 +7,7 @@ import { Document, Schema, model } from 'mongoose';
 export interface AiUsageDocument extends Document {
   userId: unknown;
   analysisId?: unknown;
-  kind: 'explain' | 'search';
+  kind: 'explain' | 'search' | 'chat';
   modelVersion: string;
   inputTokens: number;
   outputTokens: number;
@@ -18,7 +18,7 @@ const aiUsageSchema = new Schema<AiUsageDocument>(
   {
     userId: { type: Schema.Types.ObjectId, ref: 'User', required: true, index: true },
     analysisId: { type: Schema.Types.ObjectId, ref: 'Analysis', index: true },
-    kind: { type: String, required: true, enum: ['explain', 'search'] },
+    kind: { type: String, required: true, enum: ['explain', 'search', 'chat'] },
     modelVersion: { type: String, required: true },
     inputTokens: { type: Number, required: true, min: 0 },
     outputTokens: { type: Number, required: true, min: 0 },
