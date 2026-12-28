@@ -23,18 +23,35 @@
   position: relative;
 }
 
-/* Custom floating "You" cursor */
+/* Hide native cursor on desktop fine-pointer devices while custom YouCursor is active */
+@media (hover: hover) and (pointer: fine) {
+  .pl2-page--custom-cursor,
+  .pl2-page--custom-cursor *:not(input):not(textarea):not(select) {
+    cursor: none !important;
+  }
+}
+
+/* Custom floating "You" cursor — outer container tracks directly via translate3d() with zero latency */
 .pl2-you-cursor {
   position: fixed;
   top: 0;
   left: 0;
   z-index: 9999;
   pointer-events: none;
+  will-change: transform;
+  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18));
+}
+
+.pl2-you-cursor__visual {
   display: inline-flex;
   align-items: flex-start;
   gap: 2px;
   transform-origin: 4px 4px;
-  filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.18));
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.pl2-you-cursor__visual--hover {
+  transform: scale(1.12);
 }
 
 .pl2-you-cursor__tag {

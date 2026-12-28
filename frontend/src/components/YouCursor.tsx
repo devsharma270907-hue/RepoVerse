@@ -1,19 +1,18 @@
-import { useEffect, useState } from 'react';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
 
 /**
  * Playful desktop-only custom cursor inspired by collaborative creative canvases:
- * black hand pointer with crisp white outline and a rounded "You" label badge.
- * Never blocks clicks/hovers (`pointer-events: none`) and disables on touch/reduced-motion.
+ * black pointer with crisp white outline and a rounded "You" label badge.
+ *
+ * - Direct `translate3d()` DOM updates for zero tracking latency (no spring lag).
+ * - Automatically hides the native cursor via `pl2-page--custom-cursor` while active,
+ *   restoring it on unmount, touch devices, and prefers-reduced-motion.
  */
 export function YouCursor({ active }: { active: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [hovering, setHovering] = useState(false);
-
-  const rawX = useMotionValue(-120);
-  const rawY = useMotionValue(-120);
-  const x = useSpring(rawX, { stiffness: 360, damping: 32, mass: 0.5 });
-  const y = useSpring(rawY, { stiffness: 360, damping: 32, mass: 0.5 });
+  const cursorRef = useRef<HTMLDivElement>(null);
+  const visibleRef = useRef(false);
 
   useEffect(() => {
     const fine = window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
@@ -22,39 +21,68 @@ export function YouCursor({ active }: { active: boolean }) {
   }, []);
 
   useEffect(() => {
-    if (!enabled || !active) return;
+    const pageEl = document.querySelector('.pl2-page');
+    if (!enabled || !active) {
+      pageEl?.classList.remove('pl2-page--custom-cursor');
+      if (cursorRef.current) cursorRef.current.style.opacity = '0';
+      visibleRef.current = false;
+      return;
+    }
+
+    pageEl?.classList.add('pl2-page--custom-cursor');
 
     const handleMove = (e: PointerEvent) => {
-      rawX.set(e.clientX);
-      rawY.set(e.clientY);
+      const el = cursorRef.current;
+      if (!el) return;
+
+      // Instant 1:1 hardware-accelerated tracking (zero spring/damping delay).
+      el.style.transform = `translate3d(${e.clientX}px, ${e.clientY}px, 0)`;
+      if (!visibleRef.current) {
+        el.style.opacity = '1';
+        visibleRef.current = true;
+      }
+
       const target = e.target as HTMLElement | null;
-      setHovering(Boolean(target?.closest('a, button, [data-cursor="pop"]')));
+      const isInteractive = Boolean(target?.closest('a, button, [data-cursor="pop"]'));
+      setHovering((prev) => (prev === isInteractive ? prev : isInteractive));
+    };
+
+    const handleLeave = () => {
+      if (cursorRef.current) cursorRef.current.style.opacity = '0';
+      visibleRef.current = false;
     };
 
     window.addEventListener('pointermove', handleMove, { passive: true });
-    return () => window.removeEventListener('pointermove', handleMove);
-  }, [enabled, active, rawX, rawY]);
+    document.addEventListener('pointerleave', handleLeave);
 
-  if (!enabled || !active) return null;
+    return () => {
+      pageEl?.classList.remove('pl2-page--custom-cursor');
+      window.removeEventListener('pointermove', handleMove);
+      document.removeEventListener('pointerleave', handleLeave);
+    };
+  }, [enabled, active]);
+
+  if (!enabled) return null;
 
   return (
-    <motion.div
+    <div
+      ref={cursorRef}
       aria-hidden="true"
       className="pl2-you-cursor"
-      style={{ x, y }}
-      animate={{ scale: hovering ? 1.12 : 1 }}
-      transition={{ duration: 0.14 }}
+      style={{ opacity: 0, transform: 'translate3d(-120px, -120px, 0)' }}
     >
-      <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-        <path
-          d="M5.5 3.2L19 11.2L12.6 12.9L9.8 19.2L5.5 3.2Z"
-          fill="#171717"
-          stroke="#FFFFFF"
-          strokeWidth="1.8"
-          strokeLinejoin="round"
-        />
-      </svg>
-      <span className="pl2-you-cursor__tag">You</span>
-    </motion.div>
+      <div className={`pl2-you-cursor__visual ${hovering ? 'pl2-you-cursor__visual--hover' : ''}`}>
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+          <path
+            d="M5.5 3.2L19 11.2L12.6 12.9L9.8 19.2L5.5 3.2Z"
+            fill="#171717"
+            stroke="#FFFFFF"
+            strokeWidth="1.8"
+            strokeLinejoin="round"
+          />
+        </svg>
+        <span className="pl2-you-cursor__tag">You</span>
+      </div>
+    </div>
   );
 }
