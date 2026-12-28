@@ -12,15 +12,18 @@
   overflow-x: clip;
 }
 
-/* ── Left Panel — Cinematic Brand Environment ─────────────────────────── */
+/* ── Left Panel — Cohesive Plnty-Light Editorial Brand Stage ──────────── */
 .rv-auth-stage {
   position: relative;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
   padding: 40px 52px 34px;
-  background: #141517;
-  border-right: 1px solid var(--border-subtle);
+  background:
+    radial-gradient(circle at 14% 16%, rgba(114, 188, 235, 0.2), transparent 44%),
+    radial-gradient(circle at 86% 82%, rgba(233, 189, 50, 0.22), transparent 46%),
+    #f8f8f6;
+  border-right: 1px solid #e5e9ee;
   overflow: hidden;
   isolation: isolate;
 }
@@ -31,19 +34,20 @@
   width: 100%;
   height: 100%;
   z-index: 0;
-  opacity: 0.92;
+  opacity: 0.34;
+  filter: invert(1);
   pointer-events: none;
 }
 
-/* Subtle dark vignette so foreground typography stays effortlessly readable */
+/* Soft light vignette so dark editorial typography stays crystal clear */
 .rv-auth-vignette {
   position: absolute;
   inset: 0;
   z-index: 1;
   pointer-events: none;
   background:
-    radial-gradient(circle at 60% 42%, transparent 18%, rgba(17, 18, 20, 0.72) 86%),
-    linear-gradient(180deg, rgba(17, 18, 20, 0.55) 0%, transparent 24%, transparent 72%, rgba(17, 18, 20, 0.85) 100%);
+    radial-gradient(circle at 58% 44%, transparent 18%, rgba(248, 248, 246, 0.58) 88%),
+    linear-gradient(180deg, rgba(248, 248, 246, 0.55) 0%, transparent 24%, transparent 72%, rgba(248, 248, 246, 0.85) 100%);
 }
 
 /* Moving editorial background typography */
@@ -57,7 +61,7 @@
   justify-content: space-evenly;
   overflow: hidden;
   user-select: none;
-  opacity: 0.055;
+  opacity: 0.05;
 }
 
 .rv-auth-marquee__row {
@@ -235,7 +239,7 @@
   justify-content: center;
   align-items: center;
   padding: 48px 40px 32px;
-  background: var(--background);
+  background: #ffffff;
 }
 
 .rv-auth-form-wrap {
@@ -337,8 +341,8 @@
   width: 16px;
   height: 16px;
   border-radius: 4px;
-  background: var(--surface);
-  border: 1px solid var(--border-default);
+  background: #ffffff;
+  border: 1.5px solid #cbd2d9;
   display: grid;
   place-items: center;
   color: #ffffff;

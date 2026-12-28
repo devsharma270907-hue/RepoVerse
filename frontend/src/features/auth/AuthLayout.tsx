@@ -66,7 +66,7 @@ export function AuthLayout({
             transition={{ duration: 0.3, ease: MOTION_EASE.out }}
           >
             <Link to="/welcome" className="rv-auth-brand">
-              <RepoVerseLogo variant="dark" layout="horizontal" size={26} />
+              <RepoVerseLogo variant="light" layout="horizontal" size={26} />
               <span className="rv-auth-brand__tag">Codebase Intelligence</span>
             </Link>
           </motion.div>
