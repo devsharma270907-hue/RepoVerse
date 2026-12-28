@@ -629,6 +629,30 @@ function parseSingleFile(
     if (targetRel !== relPath) imports.add(targetRel);
   }
 
+  // Also resolve CommonJS `require('...')` calls (e.g. Express.js & Node.js repos)
+  for (const call of sourceFile.getDescendantsOfKind(SyntaxKind.CallExpression)) {
+    const expr = call.getExpression();
+    if (expr.getKind() !== SyntaxKind.Identifier || expr.getText() !== 'require') {
+      continue;
+    }
+    const args = call.getArguments();
+    if (args.length !== 1) continue;
+    const arg = args[0]!;
+    if (
+      arg.getKind() !== SyntaxKind.StringLiteral &&
+      arg.getKind() !== SyntaxKind.NoSubstitutionTemplateLiteral
+    ) {
+      continue;
+    }
+    const spec = arg.getText().slice(1, -1);
+    const targetRel = resolveInternalImport(relPath, spec, currentPaths);
+    if (!targetRel) {
+      unresolvedImports++;
+      continue;
+    }
+    if (targetRel !== relPath) imports.add(targetRel);
+  }
+
   // ── symbols ─────────────────────────────────────────────────────────
   const symbols: ParsedSymbol[] = [];
 
