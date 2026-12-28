@@ -2654,10 +2654,22 @@ code {
 }
 
 .workspace__stage > .health,
-.workspace__stage > .cycles {
+.workspace__stage > .cycles,
+.workspace__stage > .rv-panel {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 22px;
+  border: none;
+  border-radius: 0;
+}
+
+.rv-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
 }
 
 .workspace__rail {

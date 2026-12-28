@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Background,
   Controls,
@@ -13,6 +13,7 @@ import '@xyflow/react/dist/style.css';
 import type { GraphEdgeKind, GraphNode, GraphPayload, GraphNodeKind } from '@/api/types';
 import { filePathOfKey } from '@/lib/nodeKey';
 import { layoutGraph } from './layout';
+import type { GraphLayoutMode } from './layout';
 import { EmptyState } from '@/components/ui';
 
 export interface GraphCanvasProps {
@@ -33,10 +34,10 @@ export interface GraphCanvasProps {
 }
 
 const EDGE_COLORS: Record<GraphEdgeKind, string> = {
-  imports: '#64748b',
-  calls: '#38bdf8',
-  defines: '#a78bfa',
-  extends: '#fb923c',
+  imports: '#656a70',
+  calls: '#929da7',
+  defines: '#c9a574',
+  extends: '#e5483f',
 };
 
 const EDGE_DASH: Partial<Record<GraphEdgeKind, string>> = {
@@ -163,6 +164,7 @@ function GraphCanvasInner({
   height = '100%',
 }: GraphCanvasProps) {
   const { fitView, setCenter } = useReactFlow();
+  const [layoutMode, setLayoutMode] = useState<GraphLayoutMode>('lr');
 
   const visibleNodes = useMemo(
     () =>
@@ -185,9 +187,10 @@ function GraphCanvasInner({
     () =>
       layoutGraph(
         visibleNodes,
-        graph.edges.filter((edge) => visibleIds.has(edge.from) && visibleIds.has(edge.to))
+        graph.edges.filter((edge) => visibleIds.has(edge.from) && visibleIds.has(edge.to)),
+        layoutMode
       ),
-    [visibleNodes, visibleIds, graph.edges]
+    [visibleNodes, visibleIds, graph.edges, layoutMode]
   );
 
   const normalisedQuery = searchQuery.trim().toLowerCase();
@@ -268,13 +271,13 @@ function GraphCanvasInner({
     });
   }, [focusKey, focusNonce, positions, setCenter]);
 
-  // Fit on level or filter changes (not on every selection).
+  // Fit on level, filter, or layout mode changes (not on every selection).
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void fitView({ padding: 0.18, duration: 350 });
+      void fitView({ padding: 0.14, duration: 300 });
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [level, kindFilter, fitView]);
+  }, [level, kindFilter, layoutMode, fitView]);
 
   if (visibleNodes.length === 0) {
     return (
@@ -317,15 +320,58 @@ function GraphCanvasInner({
             maskColor="var(--graph-minimap-mask)"
             nodeColor={(node) => {
               const kind = String(node.className ?? '');
-              if (kind.includes('gnode--class')) return '#a78bfa';
-              if (kind.includes('gnode--function')) return '#38bdf8';
-              if (kind.includes('gnode--method')) return '#34d399';
-              if (kind.includes('gnode--repo')) return '#f472b6';
-              return '#94a3b8';
+              if (kind.includes('gnode--selected')) return '#e5483f';
+              if (kind.includes('gnode--class')) return '#c9a574';
+              if (kind.includes('gnode--function')) return '#929da7';
+              if (kind.includes('gnode--method')) return '#89977d';
+              if (kind.includes('gnode--repo')) return '#f1efea';
+              return '#656a70';
             }}
           />
         ) : null}
       </ReactFlow>
+      <div
+        className="graph-layout-switcher"
+        role="group"
+        aria-label="Graph layout mode"
+        style={{
+          position: 'absolute',
+          top: 12,
+          right: 12,
+          display: 'inline-flex',
+          alignItems: 'center',
+          gap: 4,
+          padding: 4,
+          borderRadius: 6,
+          background: 'var(--sidebar)',
+          border: '1px solid var(--border-default)',
+          zIndex: 10,
+        }}
+      >
+        {([
+          { id: 'lr', label: 'LR' },
+          { id: 'tb', label: 'TB' },
+          { id: 'grid', label: 'Grid' },
+        ] as Array<{ id: GraphLayoutMode; label: string }>).map((opt) => (
+          <button
+            key={opt.id}
+            type="button"
+            className={`rv-pill rv-pill--interactive ${layoutMode === opt.id ? 'rv-pill--selected' : ''}`}
+            style={{ padding: '2px 9px', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+            onClick={() => setLayoutMode(opt.id)}
+          >
+            {opt.label}
+          </button>
+        ))}
+        <button
+          type="button"
+          className="rv-pill rv-pill--interactive"
+          style={{ padding: '2px 9px', fontSize: 11, fontFamily: 'var(--font-mono)' }}
+          onClick={() => void fitView({ padding: 0.14, duration: 280 })}
+        >
+          Fit
+        </button>
+      </div>
       <div className="graph-legend" aria-label="Edge legend">
         {level === 'symbol' ? (
           <>
