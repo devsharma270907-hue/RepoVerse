@@ -495,6 +495,12 @@ export async function cloneRepo(
     // headless, so a missing prompt would hang until the time budget expires.
     let git = simpleGit({
       timeout: { block: env.ANALYSIS_TIMEOUT_SECONDS * 1000 },
+      allowEnvironment: [
+        'GIT_TERMINAL_PROMPT',
+        'GIT_CONFIG_COUNT',
+        'GIT_CONFIG_KEY_0',
+        'GIT_CONFIG_VALUE_0',
+      ],
     }).env('GIT_TERMINAL_PROMPT', '0');
 
     if (bearer) {

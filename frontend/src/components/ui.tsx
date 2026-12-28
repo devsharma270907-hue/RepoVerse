@@ -243,7 +243,7 @@ export function ErrorNotice({
     <div className={['error-notice', compact ? 'error-notice--compact' : ''].filter(Boolean).join(' ')} role="alert">
       <Icon name="alert" size={18} />
       <div className="error-notice__body">
-        <strong>{error.code.replaceAll('_', ' ')}</strong>
+        <strong>{(error.code ?? 'ERROR').replaceAll('_', ' ')}</strong>
         <p>{friendlyMessage(error)}</p>
       </div>
       {onRetry ? (
