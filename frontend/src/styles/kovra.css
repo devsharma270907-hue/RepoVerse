@@ -146,8 +146,9 @@ body {
 
 .nx-brand__logo {
   border-radius: 10px;
-  background: var(--kv-ink);
-  border-color: var(--kv-ink);
+  background: #ffffff;
+  border: 1px solid var(--kv-border);
+  box-shadow: 0 2px 6px rgba(23, 25, 29, 0.06);
 }
 
 .nx-nav-item {
