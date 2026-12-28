@@ -12,10 +12,13 @@ import {
   GitBranch,
   Layers,
   LogOut,
+  Maximize2,
   Menu,
   MessageSquareCode,
+  Minimize2,
   Moon,
   Network,
+  Plus,
   Search,
   Settings,
   ShieldAlert,
@@ -50,6 +53,15 @@ export function AppShell() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [fullscreen, setFullscreen] = useState(false);
+
+  const toggleFullscreen = () => {
+    if (!document.fullscreenElement) {
+      void document.documentElement.requestFullscreen?.().then(() => setFullscreen(true)).catch(() => undefined);
+    } else {
+      void document.exitFullscreen?.().then(() => setFullscreen(false)).catch(() => undefined);
+    }
+  };
 
   useAnalysisEvents(Boolean(user));
 
@@ -255,7 +267,60 @@ export function AppShell() {
         </div>
       </aside>
 
-      <div className="nx-main">
+      <div className="kv-main">
+        <div className="kv-topbar" role="banner">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <button
+              type="button"
+              className="kv-icon-pill nx-mobile-only"
+              aria-label="Open navigation"
+              onClick={() => setMobileOpen(true)}
+              style={{ display: 'none' }}
+            >
+              <Menu size={16} />
+            </button>
+            <NavLink to="/" className="kv-topbar__ws">
+              <span className="kv-topbar__badge">RV</span>
+              <span>RepoVerse Studio</span>
+            </NavLink>
+          </div>
+
+          <button
+            type="button"
+            className="kv-topbar__search"
+            onClick={() => openPalette()}
+            aria-label="Search repositories, files, symbols"
+          >
+            <Search size={14} />
+            <span>Search repos, files, symbols…</span>
+            <kbd>Ctrl K</kbd>
+          </button>
+
+          <div className="kv-topbar__actions">
+            <button
+              type="button"
+              className="kv-icon-pill"
+              onClick={toggle}
+              title="Toggle theme"
+              aria-label="Toggle theme"
+            >
+              {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+            </button>
+            <button
+              type="button"
+              className="kv-icon-pill"
+              onClick={toggleFullscreen}
+              title="Toggle fullscreen"
+              aria-label="Toggle fullscreen"
+            >
+              {fullscreen ? <Minimize2 size={15} /> : <Maximize2 size={15} />}
+            </button>
+            <NavLink to="/" className="btn btn--primary btn--sm">
+              <Plus size={14} /> Analyze repo
+            </NavLink>
+          </div>
+        </div>
+
         <header className="nx-mobile-bar">
           <button
             type="button"

@@ -1,0 +1,518 @@
+/* ==========================================================================
+   RepoVerse — Kovra-Inspired Ambient Workspace Design System
+   Pale blue → warm cream ambient backdrop · Floating rounded white panels · Black active pills
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  --kv-bg-blue: #eaf3fa;
+  --kv-bg-warm: #fbf4df;
+  --kv-surface: rgba(255, 255, 255, 0.94);
+  --kv-surface-solid: #ffffff;
+  --kv-surface-soft: #f5f8fb;
+  --kv-ink: #17191d;
+  --kv-muted: #68717d;
+  --kv-border: #e3e8ee;
+  --kv-border-strong: #cdd5de;
+
+  --kv-blue: #75b9e8;
+  --kv-yellow: #eac35a;
+  --kv-orange: #ed8b55;
+  --kv-green: #79b78d;
+  --kv-violet: #9785d8;
+  --kv-red: #e56a63;
+
+  --kv-shadow: 0 10px 30px rgba(23, 25, 29, 0.055), 0 1px 2px rgba(23, 25, 29, 0.04);
+  --kv-shadow-sm: 0 4px 14px rgba(23, 25, 29, 0.045);
+
+  /* Global & legacy tokens mapped to Kovra palette */
+  --background: var(--kv-bg-blue);
+  --sidebar: var(--kv-surface);
+  --surface: var(--kv-surface-solid);
+  --surface-elevated: var(--kv-surface-soft);
+  --surface-hover: #eef3f8;
+  --text-primary: var(--kv-ink);
+  --text-secondary: var(--kv-muted);
+  --text-muted: #848e9a;
+  --text-inverse: #ffffff;
+  --border-subtle: #edf1f5;
+  --border-default: var(--kv-border);
+  --border-strong: var(--kv-border-strong);
+
+  --accent-red: var(--kv-red);
+  --accent-primary: var(--kv-ink);
+  --accent-hover: #2c3138;
+  --accent-muted: rgba(23, 25, 29, 0.07);
+  --accent-olive: var(--kv-green);
+  --accent-brass: var(--kv-yellow);
+  --accent-steel: var(--kv-blue);
+
+  --bg: var(--kv-bg-blue);
+  --surface-2: #ffffff;
+  --surface-3: #f5f8fb;
+  --border: var(--kv-border);
+  --text: var(--kv-ink);
+  --text-dim: #848e9a;
+  --primary: var(--kv-ink);
+  --primary-strong: #2c3138;
+  --primary-soft: rgba(23, 25, 29, 0.06);
+  --primary-contrast: #ffffff;
+
+  --graph-grid: #e3eaf1;
+  --graph-minimap-mask: rgba(234, 243, 250, 0.85);
+  --graph-node-bg: #ffffff;
+}
+
+/* Ambient Kovra Workspace Backdrop */
+.nx-shell {
+  background:
+    radial-gradient(circle at 8% 10%, rgba(117, 185, 232, 0.24), transparent 40%),
+    radial-gradient(circle at 92% 88%, rgba(234, 195, 90, 0.24), transparent 42%),
+    linear-gradient(135deg, #e7f2fa 0%, #f1f6fa 48%, #faf4e3 100%);
+  min-height: 100vh;
+  padding: 14px;
+  gap: 14px;
+  box-sizing: border-box;
+}
+
+/* Floating Rounded Left Sidebar */
+.nx-sidebar {
+  height: calc(100vh - 28px);
+  top: 14px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--kv-shadow);
+  padding: 18px 14px 16px;
+}
+
+.nx-brand-row {
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.nx-brand__logo {
+  border-radius: 10px;
+  background: var(--kv-ink);
+  border-color: var(--kv-ink);
+}
+
+.nx-nav-item {
+  border-radius: 999px;
+  padding: 0 14px;
+  height: 38px;
+  color: var(--kv-muted);
+  font-weight: 500;
+}
+
+.nx-nav-item:hover {
+  background: var(--kv-surface-soft);
+  color: var(--kv-ink);
+}
+
+/* Signature Kovra Black Active Pill */
+.nx-nav-item--active {
+  background: var(--kv-ink) !important;
+  color: #ffffff !important;
+  border-color: var(--kv-ink) !important;
+  box-shadow: 0 6px 14px rgba(23, 25, 29, 0.16);
+}
+
+.nx-nav-item--active svg {
+  color: #ffffff !important;
+}
+
+.nx-nav-active-bar {
+  display: none;
+}
+
+/* Floating Rounded Top Workspace Toolbar */
+.kv-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 10px 14px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--kv-shadow-sm);
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+
+.kv-topbar__ws {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  background: var(--kv-surface-soft);
+  border: 1px solid var(--border-subtle);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--kv-ink);
+  text-decoration: none;
+}
+
+.kv-topbar__badge {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--kv-ink);
+  color: #ffffff;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.kv-topbar__search {
+  flex: 1;
+  min-width: 180px;
+  max-width: 440px;
+  height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: var(--kv-surface-soft);
+  border: 1px solid var(--border-default);
+  color: var(--kv-muted);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  cursor: pointer;
+  transition: border-color 150ms ease, background 150ms ease;
+}
+
+.kv-topbar__search:hover {
+  border-color: var(--border-strong);
+  background: #ffffff;
+  color: var(--kv-ink);
+}
+
+.kv-topbar__search span {
+  flex: 1;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kv-topbar__search kbd {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  border: 1px solid var(--border-default);
+  background: #ffffff;
+  color: var(--kv-muted);
+}
+
+.kv-topbar__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kv-icon-pill {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid var(--border-default);
+  background: #ffffff;
+  color: var(--kv-ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.kv-icon-pill:hover {
+  background: var(--kv-surface-soft);
+  border-color: var(--border-strong);
+  transform: translateY(-1px);
+}
+
+.kv-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.kv-main .app-content {
+  padding: 0;
+  min-width: 0;
+}
+
+/* Rounded Pill Workspace Tabs */
+.tabs {
+  gap: 6px;
+  padding: 5px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--kv-shadow-sm);
+  border-bottom: none;
+  flex-wrap: wrap;
+}
+
+.tab {
+  border-radius: 999px;
+  padding: 7px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--kv-muted);
+}
+
+.tab:hover {
+  color: var(--kv-ink);
+  background: var(--kv-surface-soft);
+}
+
+.tab--active {
+  background: var(--kv-ink) !important;
+  color: #ffffff !important;
+}
+
+.tab__indicator {
+  display: none;
+}
+
+/* Floating Rounded Workspace Stage & Rail */
+.workspace__stage,
+.workspace__rail,
+.card,
+.nx-repo-list {
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1px solid rgba(255, 255, 255, 0.9);
+  box-shadow: var(--kv-shadow);
+}
+
+/* ── Kovra Repositories Pulse Dashboard ───────────────────────────────── */
+.kv-dash {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+}
+
+.kv-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr);
+  gap: 16px;
+  align-items: stretch;
+}
+
+@media (max-width: 1020px) {
+  .kv-hero-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kv-pulse-card {
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  border-radius: 24px;
+  padding: 26px 28px;
+  box-shadow: var(--kv-shadow);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(180px, 0.9fr);
+  gap: 20px;
+  align-items: center;
+}
+
+@media (max-width: 680px) {
+  .kv-pulse-card {
+    grid-template-columns: 1fr;
+  }
+}
+
+.kv-pulse-eyebrow {
+  font-size: 13.5px;
+  color: var(--kv-muted);
+  margin: 0 0 8px;
+}
+
+.kv-pulse-big {
+  font-family: var(--font-display);
+  font-size: clamp(32px, 3.2vw, 44px);
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+  color: var(--kv-ink);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.kv-delta-pill {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(234, 195, 90, 0.28);
+  color: #6f5206;
+}
+
+.kv-pulse-meta {
+  font-size: 13px;
+  color: var(--kv-muted);
+  margin-top: 10px;
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.kv-right-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.kv-quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.kv-quick-btn {
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: var(--kv-shadow-sm);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--kv-ink);
+  cursor: pointer;
+  transition: transform 160ms ease, box-shadow 160ms ease, background 160ms ease;
+}
+
+.kv-quick-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--kv-shadow);
+  background: #ffffff;
+}
+
+.kv-kpi-2x2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.kv-mini-kpi {
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.95);
+  border: 1px solid rgba(255, 255, 255, 0.95);
+  box-shadow: var(--kv-shadow-sm);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.kv-mini-kpi span {
+  font-size: 12px;
+  color: var(--kv-muted);
+}
+
+.kv-mini-kpi strong {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--kv-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.kv-mini-kpi em {
+  font-style: normal;
+  font-size: 12px;
+  font-weight: 500;
+  margin-left: 4px;
+}
+
+/* Primary pill buttons */
+.btn {
+  border-radius: 999px;
+}
+
+.btn--primary {
+  background: var(--kv-ink);
+  border-color: var(--kv-ink);
+  color: #ffffff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #2c3138;
+  border-color: #2c3138;
+}
+
+/* Mobile adjustments */
+@media (max-width: 860px) {
+  .nx-shell {
+    padding: 8px;
+    gap: 8px;
+  }
+  .nx-sidebar {
+    position: fixed;
+    left: -272px;
+    top: 8px;
+    height: calc(100vh - 16px);
+  }
+  .nx-shell--mobile-open .nx-sidebar {
+    left: 8px;
+  }
+  .kv-topbar {
+    border-radius: 18px;
+  }
+}
+
+/* Preserve dark mode toggle usability */
+[data-theme="dark"] .nx-shell {
+  background: #111214;
+}
+
+[data-theme="dark"] .nx-sidebar,
+[data-theme="dark"] .kv-topbar,
+[data-theme="dark"] .kv-pulse-card,
+[data-theme="dark"] .kv-quick-btn,
+[data-theme="dark"] .kv-mini-kpi,
+[data-theme="dark"] .workspace__stage,
+[data-theme="dark"] .workspace__rail,
+[data-theme="dark"] .card,
+[data-theme="dark"] .nx-repo-list {
+  background: #17181a;
+  border-color: #2d3138;
+}
+
+[data-theme="dark"] .kv-topbar__ws,
+[data-theme="dark"] .kv-topbar__search,
+[data-theme="dark"] .kv-icon-pill {
+  background: #1f2227;
+  border-color: #353941;
+  color: #f1efea;
+}
+
+[data-theme="dark"] .nx-nav-item--active,
+[data-theme="dark"] .tab--active {
+  background: #f1efea !important;
+  color: #111214 !important;
+}
+
+[data-theme="dark"] .nx-nav-item--active svg {
+  color: #111214 !important;
+}

@@ -16,6 +16,7 @@ import '@/styles/motion.css';
 import '@/styles/auth.css';
 import '@/styles/plnty-landing.css';
 import '@/styles/plnty-workspace.css';
+import '@/styles/kovra.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {

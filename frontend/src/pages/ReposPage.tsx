@@ -14,6 +14,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useRegisterRepo, useRepos } from '@/api/hooks';
+import { useAuth } from '@/auth/AuthProvider';
 import { Badge, Button, ErrorNotice, Spinner } from '@/components/ui';
 import { AddRepoDialog } from '@/features/repos/AddRepoDialog';
 import { NexusNetwork } from '@/components/NexusNetwork';
@@ -23,6 +24,7 @@ import { friendlyMessage, toAppError } from '@/lib/errors';
 
 export function ReposPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const [page, setPage] = useState(1);
   const [addOpen, setAddOpen] = useState(false);
   const [filter, setFilter] = useState('');
@@ -223,26 +225,101 @@ export function ReposPage() {
         </>
       ) : (
         <>
-          <div className="nx-kpis">
-            <div className="nx-kpi">
-              <span>Total Repositories</span>
-              <strong>{pagination?.total ?? allRepos.length}</strong>
+          <div className="kv-dash">
+            <div className="kv-hero-grid">
+              <div className="kv-pulse-card">
+                <div>
+                  <p className="kv-pulse-eyebrow">
+                    Welcome back{user?.name ? `, ${user.name}` : ''} · Repository Intelligence Pulse
+                  </p>
+                  <div className="kv-pulse-big">
+                    <span>{pagination?.total ?? allRepos.length} Repositories</span>
+                    <span className="kv-delta-pill">Live Index</span>
+                  </div>
+                  <div className="kv-pulse-meta">
+                    <span>{publicCount} public</span>
+                    <span>·</span>
+                    <span>{privateCount} private</span>
+                    <span>·</span>
+                    <span>{formatBytesFromKb(allRepos.reduce((acc, r) => acc + (r.sizeKb ?? 0), 0))} total</span>
+                  </div>
+                </div>
+
+                {/* Minimal decorative trend curve representing repository visibility mix */}
+                <svg viewBox="0 0 220 96" width="100%" height="96" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="kvYellowGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#EAC35A" stopOpacity="0.34" />
+                      <stop offset="100%" stopColor="#EAC35A" stopOpacity="0.02" />
+                    </linearGradient>
+                  </defs>
+                  <path
+                    d="M8,66 C48,60 66,34 112,44 C156,54 178,24 212,28 L212,86 L8,86 Z"
+                    fill="url(#kvYellowGrad)"
+                  />
+                  <path
+                    d="M8,66 C48,60 66,34 112,44 C156,54 178,24 212,28"
+                    fill="none"
+                    stroke="#EAC35A"
+                    strokeWidth="2.8"
+                    strokeLinecap="round"
+                  />
+                  <path
+                    d="M8,74 C52,70 78,62 122,56 C162,50 182,42 212,34"
+                    fill="none"
+                    stroke="#75B9E8"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                  />
+                  <circle cx="112" cy="44" r="4.5" fill="#17191D" stroke="#FFFFFF" strokeWidth="2" />
+                </svg>
+              </div>
+
+              <div className="kv-right-stack">
+                <div className="kv-quick-row">
+                  <button type="button" className="kv-quick-btn" onClick={() => setAddOpen(true)}>
+                    <Plus size={18} />
+                    <span>Add Repository</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="kv-quick-btn"
+                    onClick={() => allRepos[0] && navigate(`/repos/${allRepos[0].id}`)}
+                  >
+                    <ExternalLink size={17} />
+                    <span>Open Latest</span>
+                  </button>
+                </div>
+
+                <div className="kv-kpi-2x2">
+                  <div className="kv-mini-kpi">
+                    <span>Total Repos</span>
+                    <strong>{pagination?.total ?? allRepos.length}</strong>
+                  </div>
+                  <div className="kv-mini-kpi">
+                    <span>Public</span>
+                    <strong>
+                      {publicCount}
+                      <em style={{ color: '#5d8a2d' }}>open</em>
+                    </strong>
+                  </div>
+                  <div className="kv-mini-kpi">
+                    <span>Private</span>
+                    <strong>
+                      {privateCount}
+                      <em style={{ color: '#b38909' }}>PAT</em>
+                    </strong>
+                  </div>
+                  <div className="kv-mini-kpi">
+                    <span>Modules</span>
+                    <strong>
+                      6
+                      <em style={{ color: '#2279b0' }}>active</em>
+                    </strong>
+                  </div>
+                </div>
+              </div>
             </div>
-            <div className="nx-kpi">
-              <span>Public</span>
-              <strong>{publicCount}</strong>
-            </div>
-            <div className="nx-kpi">
-              <span>Private</span>
-              <strong>{privateCount}</strong>
-            </div>
-            <div className="nx-kpi">
-              <span>Intelligence Modules</span>
-              <strong style={{ fontSize: 14, color: 'var(--text-primary)', fontFamily: 'var(--font-mono)' }}>
-                Map · X-Ray · AI · Debt
-              </strong>
-            </div>
-          </div>
 
           {filtered.length === 0 ? (
             <div style={{ padding: 32, textAlign: 'center', color: 'var(--text-secondary)', fontSize: 13 }}>
@@ -369,6 +446,7 @@ export function ReposPage() {
               </Button>
             </nav>
           ) : null}
+          </div>
         </>
       )}
 
