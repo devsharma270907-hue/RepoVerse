@@ -9,11 +9,13 @@ import {
   useReactFlow,
 } from '@xyflow/react';
 import type { Edge, Node } from '@xyflow/react';
+import { Maximize2, Minimize2 } from 'lucide-react';
 import '@xyflow/react/dist/style.css';
-import type { GraphEdgeKind, GraphNode, GraphPayload, GraphNodeKind } from '@/api/types';
+import type { GraphEdgeKind, GraphNode, GraphNodeKind, GraphPayload } from '@/api/types';
 import { filePathOfKey } from '@/lib/nodeKey';
 import { layoutGraph } from './layout';
 import type { GraphLayoutMode } from './layout';
+import { ArchNode } from './ArchNode';
 import { EmptyState } from '@/components/ui';
 
 export interface GraphCanvasProps {
@@ -23,33 +25,45 @@ export interface GraphCanvasProps {
   onSelect: (key: string) => void;
   searchQuery?: string;
   kindFilter?: Set<GraphNodeKind> | null;
-  /** Impact mode: paths (files) that are affected by the selected node. */
   highlightPaths?: Set<string> | null;
-  /** Cycle mode: files participating in a circular dependency. */
   cyclePaths?: Set<string> | null;
-  /** Request to center the map on a node (tree / palette navigation). */
   focusKey?: string | null;
   focusNonce?: number;
   height?: number | string;
 }
 
+const NODE_TYPES = { arch: ArchNode };
+
 const EDGE_COLORS: Record<GraphEdgeKind, string> = {
-  imports: '#9a9a95',
-  calls: '#72bceb',
-  defines: '#7650e9',
-  extends: '#f15a24',
+  imports: '#57a671',
+  calls: '#4a9cd6',
+  defines: '#8a73cf',
+  extends: '#e07a3f',
 };
 
 const EDGE_DASH: Partial<Record<GraphEdgeKind, string>> = {
-  calls: '5 4',
-  defines: '2 4',
+  calls: '6 4',
+  defines: '3 4',
 };
 
-function nodeLabel(node: GraphNode): string {
+function shortName(node: GraphNode): string {
   if (node.kind === 'file' || node.kind === 'repo') {
-    return node.path ?? node.name ?? node.id;
+    const p = node.path ?? node.name ?? node.id;
+    const parts = p.split('/');
+    return parts[parts.length - 1] || p;
   }
   return node.name ?? node.id;
+}
+
+function folderOf(node: GraphNode): string {
+  const p = node.path ?? filePathOfKey(node.id) ?? '';
+  const idx = p.lastIndexOf('/');
+  return idx > 0 ? p.slice(0, idx) : 'root';
+}
+
+function topGroupOf(node: GraphNode): string {
+  const f = folderOf(node);
+  return f.split('/')[0] || 'root';
 }
 
 function nodeTitle(node: GraphNode): string {
@@ -59,96 +73,20 @@ function nodeTitle(node: GraphNode): string {
   return parts.join('\n');
 }
 
-function buildNodes(
-  graph: GraphPayload,
-  positions: ReturnType<typeof layoutGraph>,
-  selectedKey: string | null,
-  hitPaths: Set<string> | null,
-  dimmed: boolean,
-  cyclePaths: Set<string> | null
-): Node[] {
-  return graph.nodes.map((node) => {
-    const box = positions.get(node.id);
-    const path = node.path ?? filePathOfKey(node.id);
-    const isHit =
-      !hitPaths ||
-      hitPaths.has(node.id) ||
-      (path !== null && hitPaths.has(path));
-    const isCycle = cyclePaths ? (path !== null && cyclePaths.has(path)) : false;
-
-    const className = [
-      'gnode',
-      `gnode--${node.kind}`,
-      selectedKey === node.id ? 'gnode--selected' : '',
-      dimmed && !isHit ? 'gnode--dim' : '',
-      cyclePaths && isHit ? 'gnode--cycle' : '',
-      !cyclePaths && isCycle ? 'gnode--cycle' : '',
-      node.fanIn >= 8 ? 'gnode--hot' : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    return {
-      id: node.id,
-      position: { x: box?.x ?? 0, y: box?.y ?? 0 },
-      data: { label: nodeLabel(node), tooltip: nodeTitle(node) },
-      className,
-      draggable: false,
-      selectable: true,
-      width: box?.width,
-      height: box?.height,
-    } satisfies Node;
-  });
+function GroupOverlayNode({ data }: { data: { label: string; count: number } }) {
+  return (
+    <div className="am-group" style={{ width: '100%', height: '100%', position: 'relative' }}>
+      <span className="am-group__label">
+        {data.label} ({data.count})
+      </span>
+    </div>
+  );
 }
 
-function buildEdges(
-  graph: GraphPayload,
-  nodeIds: Set<string>,
-  selectedKey: string | null,
-  dimmed: boolean,
-  hitPaths: Set<string> | null,
-  level: 'file' | 'symbol'
-): Edge[] {
-  return graph.edges
-    .filter((edge) => nodeIds.has(edge.from) && nodeIds.has(edge.to))
-    .map((edge) => {
-      const color = EDGE_COLORS[edge.kind];
-      const touchesSelection =
-        selectedKey !== null && (edge.from === selectedKey || edge.to === selectedKey);
-
-      let opacity = 1;
-      let width = 1.4;
-      if (dimmed) {
-        const fromPath = filePathOfKey(edge.from);
-        const toPath = filePathOfKey(edge.to);
-        const inHit =
-          hitPaths &&
-          ((fromPath !== null && hitPaths.has(fromPath)) ||
-            (toPath !== null && hitPaths.has(toPath)));
-        opacity = inHit ? 0.75 : 0.12;
-      }
-      if (touchesSelection) {
-        width = 2.4;
-        opacity = 1;
-      }
-
-      return {
-        id: `${edge.from}->${edge.to}:${edge.kind}`,
-        source: edge.from,
-        target: edge.to,
-        type: level === 'symbol' ? 'default' : 'smoothstep',
-        animated: touchesSelection && edge.kind === 'calls',
-        style: {
-          stroke: color,
-          strokeWidth: width,
-          opacity,
-          strokeDasharray: EDGE_DASH[edge.kind],
-        },
-        markerEnd: { type: MarkerType.ArrowClosed, color, width: 14, height: 14 },
-        selectable: false,
-      } satisfies Edge;
-    });
-}
+const ALL_NODE_TYPES = {
+  ...NODE_TYPES,
+  archGroup: GroupOverlayNode,
+};
 
 function GraphCanvasInner({
   graph,
@@ -165,6 +103,10 @@ function GraphCanvasInner({
 }: GraphCanvasProps) {
   const { fitView, setCenter } = useReactFlow();
   const [layoutMode, setLayoutMode] = useState<GraphLayoutMode>('lr');
+  const [showLabels, setShowLabels] = useState(false);
+  const [showGroups, setShowGroups] = useState(true);
+  const [showMiniMap, setShowMiniMap] = useState(true);
+  const [fullscreen, setFullscreen] = useState(false);
 
   const visibleNodes = useMemo(
     () =>
@@ -178,10 +120,7 @@ function GraphCanvasInner({
     [graph.nodes, kindFilter]
   );
 
-  const visibleIds = useMemo(
-    () => new Set(visibleNodes.map((node) => node.id)),
-    [visibleNodes]
-  );
+  const visibleIds = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
 
   const positions = useMemo(
     () =>
@@ -199,19 +138,13 @@ function GraphCanvasInner({
     if (!normalisedQuery) return null;
     const hits = new Set<string>();
     for (const node of visibleNodes) {
-      const label = nodeLabel(node).toLowerCase();
-      if (label.includes(normalisedQuery) || node.id.toLowerCase().includes(normalisedQuery)) {
+      const p = (node.path ?? node.name ?? node.id).toLowerCase();
+      if (p.includes(normalisedQuery) || node.id.toLowerCase().includes(normalisedQuery)) {
         hits.add(node.id);
       }
     }
-    // Also treat matching files as hits for their symbols.
-    if (level === 'symbol') {
-      for (const node of visibleNodes) {
-        if (node.path && node.path.toLowerCase().includes(normalisedQuery)) hits.add(node.id);
-      }
-    }
     return hits;
-  }, [visibleNodes, normalisedQuery, level]);
+  }, [visibleNodes, normalisedQuery]);
 
   const hitPaths = useMemo(() => {
     if (highlightPaths) return highlightPaths;
@@ -227,57 +160,150 @@ function GraphCanvasInner({
 
   const dimmed = hitPaths !== null;
 
-  const nodes = useMemo(
-    () =>
-      buildNodes(
-        { ...graph, nodes: visibleNodes },
-        positions,
-        selectedKey,
-        hitPaths,
-        dimmed,
-        cyclePaths
-      ),
-    [graph, visibleNodes, positions, selectedKey, hitPaths, dimmed, cyclePaths]
-  );
+  const nodes = useMemo<Node[]>(() => {
+    const out: Node[] = [];
 
-  const edges = useMemo(
-    () =>
-      buildEdges(
-        graph,
-        visibleIds,
-        selectedKey,
-        dimmed,
-        hitPaths,
-        level
-      ),
-    [graph, visibleIds, selectedKey, dimmed, hitPaths, level]
-  );
+    // Optional dashed architecture group boundaries behind real directory clusters
+    if (showGroups && visibleNodes.length > 0 && visibleNodes.length <= 320) {
+      const bounds = new Map<string, { x0: number; y0: number; x1: number; y1: number; count: number }>();
+      for (const node of visibleNodes) {
+        if (node.kind === 'repo') continue;
+        const box = positions.get(node.id);
+        if (!box) continue;
+        const grp = topGroupOf(node);
+        const cur = bounds.get(grp);
+        if (!cur) {
+          bounds.set(grp, { x0: box.x, y0: box.y, x1: box.x + box.width, y1: box.y + box.height, count: 1 });
+        } else {
+          cur.x0 = Math.min(cur.x0, box.x);
+          cur.y0 = Math.min(cur.y0, box.y);
+          cur.x1 = Math.max(cur.x1, box.x + box.width);
+          cur.y1 = Math.max(cur.y1, box.y + box.height);
+          cur.count += 1;
+        }
+      }
+      const pad = 26;
+      const topPad = 38;
+      for (const [grp, b] of bounds.entries()) {
+        if (b.count < 2) continue;
+        out.push({
+          id: `__group__${grp}`,
+          type: 'archGroup',
+          position: { x: b.x0 - pad, y: b.y0 - topPad },
+          data: { label: grp, count: b.count },
+          selectable: false,
+          draggable: false,
+          style: {
+            width: b.x1 - b.x0 + pad * 2,
+            height: b.y1 - b.y0 + pad + topPad,
+            zIndex: -1,
+            pointerEvents: 'none',
+          },
+        });
+      }
+    }
+
+    for (const node of visibleNodes) {
+      const box = positions.get(node.id);
+      const path = node.path ?? filePathOfKey(node.id);
+      const isHit = !hitPaths || hitPaths.has(node.id) || (path !== null && hitPaths.has(path));
+      const isCycle = cyclePaths ? path !== null && cyclePaths.has(path) : false;
+
+      out.push({
+        id: node.id,
+        type: 'arch',
+        position: { x: box?.x ?? 0, y: box?.y ?? 0 },
+        data: {
+          label: shortName(node),
+          sublabel: node.kind === 'repo' ? 'repository' : folderOf(node),
+          kind: node.kind,
+          fanIn: node.fanIn,
+          fanOut: node.fanOut,
+          loc: node.loc,
+          selected: selectedKey === node.id,
+          dimmed: dimmed && !isHit,
+          hot: node.fanIn >= 8,
+          cycle: (cyclePaths && isHit) || isCycle,
+          tooltip: nodeTitle(node),
+        },
+        draggable: false,
+        selectable: true,
+        style: { zIndex: selectedKey === node.id ? 20 : 5 },
+      });
+    }
+
+    return out;
+  }, [visibleNodes, positions, selectedKey, hitPaths, dimmed, cyclePaths, showGroups]);
+
+  const edges = useMemo<Edge[]>(() => {
+    return graph.edges
+      .filter((edge) => visibleIds.has(edge.from) && visibleIds.has(edge.to))
+      .map((edge) => {
+        const color = EDGE_COLORS[edge.kind];
+        const touchesSelection =
+          selectedKey !== null && (edge.from === selectedKey || edge.to === selectedKey);
+
+        let opacity = 0.72;
+        let strokeWidth = 1.6;
+        if (dimmed) {
+          const fromPath = filePathOfKey(edge.from);
+          const toPath = filePathOfKey(edge.to);
+          const inHit =
+            hitPaths &&
+            ((fromPath !== null && hitPaths.has(fromPath)) ||
+              (toPath !== null && hitPaths.has(toPath)));
+          opacity = inHit ? 0.85 : 0.14;
+        }
+        if (touchesSelection) {
+          strokeWidth = 2.6;
+          opacity = 1;
+        }
+
+        return {
+          id: `${edge.from}->${edge.to}:${edge.kind}`,
+          source: edge.from,
+          target: edge.to,
+          type: 'smoothstep',
+          animated: touchesSelection,
+          label: showLabels || touchesSelection ? edge.kind : undefined,
+          style: {
+            stroke: touchesSelection ? '#f15a24' : color,
+            strokeWidth,
+            opacity,
+            strokeDasharray: EDGE_DASH[edge.kind],
+          },
+          markerEnd: {
+            type: MarkerType.ArrowClosed,
+            color: touchesSelection ? '#f15a24' : color,
+            width: 15,
+            height: 15,
+          },
+          selectable: false,
+        };
+      });
+  }, [graph.edges, visibleIds, selectedKey, dimmed, hitPaths, showLabels]);
 
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
+      if (node.id.startsWith('__group__')) return;
       onSelect(node.id);
     },
     [onSelect]
   );
 
-  // Center the viewport when another panel asks for a specific node.
   useEffect(() => {
     if (!focusKey) return;
     const box = positions.get(focusKey);
     if (!box) return;
-    void setCenter(box.x + box.width / 2, box.y + box.height / 2, {
-      zoom: 1.15,
-      duration: 450,
-    });
+    void setCenter(box.x + box.width / 2, box.y + box.height / 2, { zoom: 1.05, duration: 400 });
   }, [focusKey, focusNonce, positions, setCenter]);
 
-  // Fit on level, filter, or layout mode changes (not on every selection).
   useEffect(() => {
     const timer = window.setTimeout(() => {
-      void fitView({ padding: 0.14, duration: 300 });
+      void fitView({ padding: 0.12, duration: 280 });
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [level, kindFilter, layoutMode, fitView]);
+  }, [level, kindFilter, layoutMode, fullscreen, fitView]);
 
   if (visibleNodes.length === 0) {
     return (
@@ -292,104 +318,103 @@ function GraphCanvasInner({
   }
 
   return (
-    <div className="graph-wrap" style={{ height }}>
+    <div className={`am-wrap ${fullscreen ? 'am-wrap--fullscreen' : ''}`} style={fullscreen ? undefined : { height }}>
       <ReactFlow
         nodes={nodes}
         edges={edges}
+        nodeTypes={ALL_NODE_TYPES}
         onNodeClick={handleNodeClick}
         nodesDraggable={false}
         nodesConnectable={false}
         edgesFocusable={false}
         elementsSelectable
         fitView
-        fitViewOptions={{ padding: 0.18 }}
+        fitViewOptions={{ padding: 0.12 }}
         minZoom={0.08}
-        maxZoom={2.4}
-        onlyRenderVisibleElements={visibleNodes.length > 250}
-        proOptions={{ hideAttribution: false }}
-        aria-label="Repository dependency map"
+        maxZoom={2.2}
+        onlyRenderVisibleElements={visibleNodes.length > 260}
+        aria-label="Repository architecture dependency map"
       >
-        <Background gap={22} size={1} color="var(--graph-grid)" />
+        <Background gap={26} size={1.2} color="#dde4ec" />
         <Controls showInteractive={false} position="bottom-left" />
-        {visibleNodes.length <= 400 ? (
+        {showMiniMap && visibleNodes.length <= 450 ? (
           <MiniMap
             pannable
             zoomable
             position="bottom-right"
             nodeStrokeWidth={0}
-            maskColor="var(--graph-minimap-mask)"
+            maskColor="rgba(234, 243, 250, 0.78)"
             nodeColor={(node) => {
-              const kind = String(node.className ?? '');
-              if (kind.includes('gnode--selected')) return '#f15a24';
-              if (kind.includes('gnode--class')) return '#7650e9';
-              if (kind.includes('gnode--function')) return '#72bceb';
-              if (kind.includes('gnode--method')) return '#83b34a';
-              if (kind.includes('gnode--repo')) return '#f15a24';
-              return '#e9bd32';
+              if (node.id.startsWith('__group__')) return 'transparent';
+              const d = node.data as { kind?: GraphNodeKind; selected?: boolean };
+              if (d?.selected) return '#f15a24';
+              if (d?.kind === 'class') return '#9785d8';
+              if (d?.kind === 'function') return '#ed8b55';
+              if (d?.kind === 'method') return '#79b78d';
+              if (d?.kind === 'repo') return '#75b9e8';
+              return '#eac35a';
             }}
           />
         ) : null}
       </ReactFlow>
-      <div
-        className="graph-layout-switcher"
-        role="group"
-        aria-label="Graph layout mode"
-        style={{
-          position: 'absolute',
-          top: 12,
-          right: 12,
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: 4,
-          padding: 4,
-          borderRadius: 6,
-          background: 'var(--sidebar)',
-          border: '1px solid var(--border-default)',
-          zIndex: 10,
-        }}
-      >
-        {([
-          { id: 'lr', label: 'LR' },
-          { id: 'tb', label: 'TB' },
-          { id: 'grid', label: 'Grid' },
-        ] as Array<{ id: GraphLayoutMode; label: string }>).map((opt) => (
+
+      {/* Floating architecture toolbar */}
+      <div className="am-toolbar" role="toolbar" aria-label="Map controls">
+        {(['lr', 'tb', 'grid'] as GraphLayoutMode[]).map((m) => (
           <button
-            key={opt.id}
+            key={m}
             type="button"
-            className={`rv-pill rv-pill--interactive ${layoutMode === opt.id ? 'rv-pill--selected' : ''}`}
-            style={{ padding: '2px 9px', fontSize: 11, fontFamily: 'var(--font-mono)' }}
-            onClick={() => setLayoutMode(opt.id)}
+            className={`am-tool-btn ${layoutMode === m ? 'am-tool-btn--active' : ''}`}
+            onClick={() => setLayoutMode(m)}
           >
-            {opt.label}
+            {m.toUpperCase()}
           </button>
         ))}
         <button
           type="button"
-          className="rv-pill rv-pill--interactive"
-          style={{ padding: '2px 9px', fontSize: 11, fontFamily: 'var(--font-mono)' }}
-          onClick={() => void fitView({ padding: 0.14, duration: 280 })}
+          className={`am-tool-btn ${showGroups ? 'am-tool-btn--active' : ''}`}
+          onClick={() => setShowGroups((v) => !v)}
+        >
+          Groups
+        </button>
+        <button
+          type="button"
+          className={`am-tool-btn ${showLabels ? 'am-tool-btn--active' : ''}`}
+          onClick={() => setShowLabels((v) => !v)}
+        >
+          Labels
+        </button>
+        <button
+          type="button"
+          className={`am-tool-btn ${showMiniMap ? 'am-tool-btn--active' : ''}`}
+          onClick={() => setShowMiniMap((v) => !v)}
+        >
+          Minimap
+        </button>
+        <button
+          type="button"
+          className="am-tool-btn"
+          onClick={() => void fitView({ padding: 0.12, duration: 260 })}
         >
           Fit
         </button>
+        <button
+          type="button"
+          className="am-tool-btn"
+          aria-label={fullscreen ? 'Exit fullscreen' : 'Fullscreen map'}
+          onClick={() => setFullscreen((v) => !v)}
+        >
+          {fullscreen ? <Minimize2 size={13} /> : <Maximize2 size={13} />}
+        </button>
       </div>
-      <div className="graph-legend" aria-label="Edge legend">
-        {level === 'symbol' ? (
-          <>
-            <span><i style={{ background: EDGE_COLORS.defines }} /> defines</span>
-            <span><i style={{ background: EDGE_COLORS.calls }} /> calls</span>
-            <span><i style={{ background: EDGE_COLORS.extends }} /> extends</span>
-          </>
-        ) : null}
+
+      {/* High-contrast edge legend */}
+      <div className="am-legend" aria-label="Edge legend">
         <span><i style={{ background: EDGE_COLORS.imports }} /> imports</span>
-        {cyclePaths && cyclePaths.size > 0 ? (
-          <span className="graph-legend__cycle"><i /> cycle</span>
-        ) : null}
+        <span><i style={{ background: EDGE_COLORS.calls }} /> calls</span>
+        <span><i style={{ background: EDGE_COLORS.defines }} /> defines</span>
+        <span><i style={{ background: EDGE_COLORS.extends }} /> extends</span>
       </div>
-      {visibleNodes.length > 700 ? (
-        <div className="graph-lod-note">
-          Large graph — zoom in for detail. Labels may be simplified at this scale.
-        </div>
-      ) : null}
     </div>
   );
 }
