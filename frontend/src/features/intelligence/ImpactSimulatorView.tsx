@@ -53,7 +53,7 @@ export function ImpactSimulatorView({
 
   return (
     <div className="rv-panel">
-      <h3 className="rv-section-title"><Activity size={15} color="#E53935" /> Change Impact Simulator</h3>
+      <h3 className="rv-section-title"><Activity size={15} color="var(--accent-orange, #f15a24)" /> Change Impact Simulator</h3>
       <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
         <div style={{ flex: '1 1 280px' }}>
           <Input
@@ -124,7 +124,7 @@ export function ImpactSimulatorView({
 
           <div>
             <h4 className="rv-section-title">Risk Breakdown</h4>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#A1A7B4', lineHeight: 1.7 }}>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
               {result.risk.reasons.map((r) => <li key={r}>{r}</li>)}
             </ul>
           </div>
@@ -150,7 +150,7 @@ export function ImpactSimulatorView({
 
           <div>
             <h4 className="rv-section-title">Recommended Verification & Tests</h4>
-            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: '#A1A7B4', lineHeight: 1.7 }}>
+            <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.7 }}>
               {result.suggestedVerificationSteps.map((s) => <li key={s}>{s}</li>)}
               {result.recommendedTests.map((t) => <li key={t}>{t}</li>)}
             </ul>

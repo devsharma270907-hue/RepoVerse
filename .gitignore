@@ -35,3 +35,6 @@ tmp/
 # OS / editor noise
 .DS_Store
 Thumbs.db
+
+# Local persistent dev MongoDB data
+backend/.data/

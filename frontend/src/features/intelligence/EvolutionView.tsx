@@ -47,13 +47,14 @@ export function EvolutionView({ repoId }: { repoId: string }) {
       </div>
 
       <div>
-        <h3 className="rv-section-title"><GitBranch size={15} color="#E53935" /> Analysis History & Version Comparison</h3>
+        <h3 className="rv-section-title"><GitBranch size={15} color="var(--accent-orange, #f15a24)" /> Analysis History &amp; Version Comparison</h3>
         {history.isLoading ? (
           <Spinner label="Loading evolution history…" />
         ) : points.length === 0 ? (
-          <p style={{ fontSize: 13, color: '#A1A7B4' }}>No completed analyses recorded yet.</p>
+          <p style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>No completed analyses recorded yet.</p>
         ) : (
           <>
+            <div className="rv-table-wrap">
             <table className="rv-table">
               <thead>
                 <tr><th>Commit</th><th>Files</th><th>Symbols</th><th>Health</th><th>Debt</th><th>Pattern</th><th>Modularity</th></tr>
@@ -61,7 +62,7 @@ export function EvolutionView({ repoId }: { repoId: string }) {
               <tbody>
                 {points.map((p) => (
                   <tr key={p.analysisId}>
-                    <td className="rv-mono" style={{ color: '#F2F3F7' }}>{shortSha(p.commitSha ?? undefined)}</td>
+                    <td className="rv-mono" style={{ color: 'var(--text-primary)', fontWeight: 600 }}>{shortSha(p.commitSha ?? undefined)}</td>
                     <td>{p.fileCount}</td>
                     <td>{p.symbolCount}</td>
                     <td>{p.healthScore ?? '—'}</td>
@@ -72,6 +73,7 @@ export function EvolutionView({ repoId }: { repoId: string }) {
                 ))}
               </tbody>
             </table>
+            </div>
 
             {points.length >= 2 ? (
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginTop: 14, alignItems: 'center' }}>
@@ -83,7 +85,7 @@ export function EvolutionView({ repoId }: { repoId: string }) {
                     </option>
                   ))}
                 </select>
-                <span style={{ color: '#6D7482' }}>→</span>
+                <span style={{ color: 'var(--text-muted)' }}>→</span>
                 <select className="input" style={{ width: 'auto' }} value={headId} onChange={(e) => setHeadId(e.target.value)}>
                   <option value="">Head analysis…</option>
                   {points.map((p) => (
@@ -102,7 +104,7 @@ export function EvolutionView({ repoId }: { repoId: string }) {
                 ) : null}
               </div>
             ) : (
-              <p style={{ fontSize: 12, color: '#6D7482', marginTop: 10 }}>
+              <p style={{ fontSize: 13, color: 'var(--text-muted)', marginTop: 10 }}>
                 Run at least two analyses to compare versions over time.
               </p>
             )}
@@ -136,12 +138,13 @@ export function EvolutionView({ repoId }: { repoId: string }) {
       ) : null}
 
       <div>
-        <h3 className="rv-section-title"><GitCommit size={15} color="#F5F5F5" /> Recent Commits (GitHub)</h3>
+        <h3 className="rv-section-title"><GitCommit size={15} color="var(--text-primary)" /> Recent Commits (GitHub)</h3>
         {commits.isLoading ? (
           <Spinner label="Fetching commits…" />
         ) : commits.error ? (
-          <p style={{ fontSize: 12, color: '#737373' }}>Commit history unavailable (GitHub API limit or offline).</p>
+          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>Commit history unavailable (GitHub API limit or offline).</p>
         ) : (
+          <div className="rv-table-wrap">
           <table className="rv-table">
             <thead>
               <tr><th>SHA</th><th>Message</th><th>Author</th></tr>
@@ -149,13 +152,14 @@ export function EvolutionView({ repoId }: { repoId: string }) {
             <tbody>
               {(commits.data?.commits ?? []).map((c) => (
                 <tr key={c.sha}>
-                  <td className="rv-mono" style={{ color: '#A0A0A0' }}>{shortSha(c.sha)}</td>
-                  <td style={{ color: '#F2F3F7' }}>{c.message}</td>
-                  <td>{c.authorName}</td>
+                  <td className="rv-mono" style={{ color: '#2279b0', fontWeight: 500 }}>{shortSha(c.sha)}</td>
+                  <td style={{ color: 'var(--text-primary)', fontWeight: 500 }}>{c.message}</td>
+                  <td style={{ color: 'var(--text-secondary)' }}>{c.authorName}</td>
                 </tr>
               ))}
             </tbody>
           </table>
+          </div>
         )}
       </div>
     </div>
