@@ -240,5 +240,125 @@
 
 .react-flow__edge-textbg {
   fill: #ffffff !important;
-  fill-opacity: 0.92 !important;
+  fill-opacity: 0.96 !important;
+  rx: 8px;
+  ry: 8px;
+}
+
+/* ── Isometric Architecture Diamond Module Nodes ──────────────────────── */
+.iso-node {
+  position: relative;
+  width: 260px;
+  height: 170px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.iso-node:hover {
+  transform: translateY(-5px) scale(1.03);
+}
+
+.iso-node--selected {
+  transform: translateY(-4px) scale(1.04);
+}
+
+.iso-diamond {
+  position: absolute;
+  width: 176px;
+  height: 176px;
+  border-radius: 18px;
+  border: 2px dashed #4e9a67;
+  transform: rotate(45deg) skew(-10deg, -10deg) scaleY(0.72);
+  pointer-events: none;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.iso-content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  pointer-events: none;
+  padding: 0 12px;
+}
+
+.iso-pedestal {
+  position: relative;
+  width: 58px;
+  height: 62px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.iso-pedestal__base {
+  position: absolute;
+  bottom: 2px;
+  width: 54px;
+  height: 22px;
+  border-radius: 10px;
+  background: #ffffff;
+  border: 1.5px solid #d5dde5;
+  box-shadow: 0 6px 0 #e6ecf2, 0 10px 18px rgba(23, 25, 29, 0.14);
+  transform: perspective(120px) rotateX(48deg);
+}
+
+.iso-pedestal__card {
+  position: relative;
+  z-index: 2;
+  width: 46px;
+  height: 46px;
+  border-radius: 12px;
+  background: #ffffff;
+  border: 1.5px solid #dce4ec;
+  box-shadow: 0 6px 14px rgba(23, 25, 29, 0.1), 0 2px 0 #cfd8e3;
+  display: grid;
+  place-items: center;
+  transform: translateY(-6px);
+}
+
+.iso-text {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  text-align: left;
+  min-width: 0;
+}
+
+.iso-title {
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  color: #17191d !important;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  max-width: 140px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.iso-badges {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.iso-badge {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.iso-handle {
+  opacity: 0 !important;
+  width: 8px !important;
+  height: 8px !important;
 }
