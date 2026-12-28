@@ -69,6 +69,10 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener('keydown', handler);
   }, []);
 
+  const setWorkspaceSafe = useCallback((next: WorkspacePaletteSource | null) => {
+    setWorkspace((prev) => (prev === null && next === null ? prev : next));
+  }, []);
+
   const value = useMemo<PaletteContextValue>(
     () => ({
       open,
@@ -76,9 +80,9 @@ export function PaletteProvider({ children }: { children: ReactNode }) {
       openPalette,
       closePalette,
       workspace,
-      setWorkspace,
+      setWorkspace: setWorkspaceSafe,
     }),
-    [open, paletteState, openPalette, closePalette, workspace]
+    [open, paletteState, openPalette, closePalette, workspace, setWorkspaceSafe]
   );
 
   return <PaletteContext.Provider value={value}>{children}</PaletteContext.Provider>;

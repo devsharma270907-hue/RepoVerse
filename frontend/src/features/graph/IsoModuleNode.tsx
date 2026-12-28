@@ -10,7 +10,8 @@ export interface IsoModuleData {
   fanOut: number;
   theme: 'green' | 'violet' | 'orange' | 'blue' | 'yellow';
   selected?: boolean;
-  onDrill?: (groupKey: string) => void;
+  hasChildren?: boolean;
+  singleNodeId?: string;
   [key: string]: unknown;
 }
 
@@ -34,7 +35,7 @@ function pickIcon(label: string) {
   return FileCode2;
 }
 
-export const IsoModuleNode = memo(function IsoModuleNode({ id, data }: NodeProps) {
+export const IsoModuleNode = memo(function IsoModuleNode({ data }: NodeProps) {
   const d = data as unknown as IsoModuleData;
   const t = THEMES[d.theme] ?? THEMES.green;
   const Icon = pickIcon(d.label);
@@ -42,7 +43,6 @@ export const IsoModuleNode = memo(function IsoModuleNode({ id, data }: NodeProps
   return (
     <div
       className={`iso-node ${d.selected ? 'iso-node--selected' : ''}`}
-      onClick={() => d.onDrill?.(id)}
       title={`Click to inspect ${d.label} (${d.fileCount} files)`}
     >
       <Handle type="target" position={Position.Left} id="l-t" className="iso-handle" />

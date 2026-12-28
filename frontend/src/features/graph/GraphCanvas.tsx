@@ -160,17 +160,8 @@ function GraphCanvasInner({
           fanIn: g.fanIn,
           fanOut: g.fanOut,
           theme: ISO_THEMES[idx % ISO_THEMES.length]!,
-          onDrill: (gk: string) => {
-            const info = groups.get(gk);
-            if (info?.hasChildren) {
-              setDrillPath(gk);
-            } else if (info?.nodes.length === 1) {
-              onSelect(info.nodes[0]!.id);
-            } else {
-              setDrillPath(gk);
-              setViewMode('files');
-            }
-          },
+          hasChildren: g.hasChildren,
+          singleNodeId: g.nodes.length === 1 ? g.nodes[0]!.id : undefined,
         } satisfies IsoModuleData,
       };
     });
@@ -250,7 +241,7 @@ function GraphCanvasInner({
     }
 
     return { modNodes, modEdges };
-  }, [graph.nodes, graph.edges, showLabels, drillPath, onSelect]);
+  }, [graph.nodes, graph.edges, showLabels, drillPath]);
 
   // ── 2. Detailed File / Symbol View ─────────────────────────────────────
   const visibleIds = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
@@ -332,8 +323,15 @@ function GraphCanvasInner({
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
       if (node.type === 'isoModule') {
-        const d = node.data as IsoModuleData;
-        d.onDrill?.(node.id);
+        const d = node.data as { hasChildren?: boolean; singleNodeId?: string };
+        if (d.hasChildren) {
+          setDrillPath(node.id);
+        } else if (d.singleNodeId) {
+          onSelect(d.singleNodeId);
+        } else {
+          setDrillPath(node.id);
+          setViewMode('files');
+        }
         return;
       }
       onSelect(node.id);
@@ -377,7 +375,7 @@ function GraphCanvasInner({
         edges={activeEdges}
         nodeTypes={NODE_TYPES}
         onNodeClick={handleNodeClick}
-        nodesDraggable
+        nodesDraggable={false}
         nodesConnectable={false}
         edgesFocusable={false}
         elementsSelectable
