@@ -74,15 +74,43 @@ export interface RetrievalResult {
   limitations: string[];
 }
 
+const SYNONYMS: Record<string, string[]> = {
+  authentication: ['auth', 'login', 'session'],
+  auth: ['authentication', 'login', 'session'],
+  authorize: ['auth', 'permission', 'role'],
+  authorization: ['auth', 'permission', 'role'],
+  database: ['db', 'model', 'schema', 'mongo', 'redis', 'sql'],
+  db: ['database', 'model', 'redis'],
+  routes: ['route', 'router', 'endpoint'],
+  routing: ['route', 'router'],
+  endpoints: ['route', 'router', 'api'],
+  coupling: ['import', 'require', 'depend'],
+  coupled: ['import', 'require', 'depend'],
+  errors: ['error', 'exception'],
+  cookies: ['cookie', 'session'],
+  sessions: ['session', 'cookie', 'auth'],
+  tests: ['test', 'spec'],
+  examples: ['example', 'demo'],
+};
+
 export function extractQueryTokens(query: string): string[] {
-  return [
-    ...new Set(
-      query
-        .toLowerCase()
-        .split(/[^a-z0-9_]+/)
-        .filter((t) => t.length >= 2 && !STOP_WORDS.has(t))
-    ),
-  ];
+  const raw = query
+    .toLowerCase()
+    .split(/[^a-z0-9_]+/)
+    .filter((t) => t.length >= 2 && !STOP_WORDS.has(t));
+
+  const expanded = new Set<string>(raw);
+  for (const t of raw) {
+    const syns = SYNONYMS[t];
+    if (syns) {
+      for (const s of syns) expanded.add(s);
+    }
+    // Simple trailing plural normalization (e.g. "controllers" → "controller")
+    if (t.length > 4 && t.endsWith('s') && !t.endsWith('ss')) {
+      expanded.add(t.slice(0, -1));
+    }
+  }
+  return [...expanded];
 }
 
 export async function retrieveCodebaseEvidence(
