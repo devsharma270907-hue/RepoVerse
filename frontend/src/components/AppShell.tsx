@@ -77,7 +77,16 @@ export function AppShell() {
         aria-label="Primary navigation"
       >
         <div className="nx-brand-row">
-          <NavLink to="/welcome" className="nx-brand" onClick={closeMobile} title="Go to RepoVerse homepage">
+          <button
+            type="button"
+            className="nx-brand"
+            style={{ background: 'transparent', border: 'none', padding: 0, cursor: 'pointer', textAlign: 'left' }}
+            title="Go to RepoVerse homepage"
+            onClick={() => {
+              closeMobile();
+              navigate('/welcome');
+            }}
+          >
             <span className="nx-brand__logo">
               <RepoVerseMark theme={theme} />
             </span>
@@ -87,7 +96,7 @@ export function AppShell() {
                 <div className="nx-brand__ws">Codebase workspace</div>
               </span>
             ) : null}
-          </NavLink>
+          </button>
           <button
             type="button"
             className="nx-collapse-btn"
@@ -278,10 +287,16 @@ export function AppShell() {
             >
               <Menu size={16} />
             </button>
-            <NavLink to="/welcome" className="kv-topbar__ws" title="Go to RepoVerse homepage">
+            <button
+              type="button"
+              className="kv-topbar__ws"
+              style={{ cursor: 'pointer' }}
+              title="Go to RepoVerse homepage"
+              onClick={() => navigate('/welcome')}
+            >
               <span className="kv-topbar__badge">RV</span>
               <span>RepoVerse Studio</span>
-            </NavLink>
+            </button>
           </div>
 
           <button

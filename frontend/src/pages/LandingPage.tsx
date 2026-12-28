@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, GitBranch, Layers, ShieldCheck, Sparkles } from 'lucide-react';
+import { useAuth } from '@/auth/AuthProvider';
 import { MOTION_EASE } from '@/animations/motionTokens';
 import { RepoVerseLogo } from '@/components/RepoVerseLogo';
 import { YouCursor } from '@/components/YouCursor';
@@ -35,6 +36,8 @@ const IMPACT_DEMOS: Record<string, { risk: string; accent: string; affected: str
 };
 
 export function LandingPage() {
+  const { user } = useAuth();
+  const isAuthed = Boolean(user);
   const [cursorActive, setCursorActive] = useState(true);
   const [impactTarget, setImpactTarget] = useState('graphNode.model.ts');
   const [activeLayer, setActiveLayer] = useState<'entry' | 'api' | 'services' | 'data'>('services');
@@ -64,10 +67,18 @@ export function LandingPage() {
           </nav>
 
           <div className="pl2-nav__actions">
-            <Link to="/login" className="pl2-btn pl2-btn--light">Log in</Link>
-            <Link to="/register" className="pl2-btn pl2-btn--dark">
-              Analyze repository <ArrowUpRight size={15} />
-            </Link>
+            {isAuthed ? (
+              <Link to="/" className="pl2-btn pl2-btn--dark">
+                Open workspace <ArrowUpRight size={15} />
+              </Link>
+            ) : (
+              <>
+                <Link to="/login" className="pl2-btn pl2-btn--light">Log in</Link>
+                <Link to="/register" className="pl2-btn pl2-btn--dark">
+                  Analyze repository <ArrowUpRight size={15} />
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -109,8 +120,8 @@ export function LandingPage() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.38, delay: 0.14, ease: MOTION_EASE.out }}
         >
-          <Link to="/register" className="pl2-btn pl2-btn--dark pl2-btn--lg">
-            Analyze a repository ↗
+          <Link to={isAuthed ? '/' : '/register'} className="pl2-btn pl2-btn--dark pl2-btn--lg">
+            {isAuthed ? 'Open workspace ↗' : 'Analyze a repository ↗'}
           </Link>
           <a href="#platform" className="pl2-btn pl2-btn--light pl2-btn--lg">
             Explore the platform
