@@ -422,21 +422,44 @@ export async function sendMessage(
 
     const buildRichStaticAnswer = (): string => {
       const lines: string[] = [];
+      const topEvidence = rag.evidence.slice(0, 6);
+
+      // Lead with a clear, human-friendly summary paragraph before the structured evidence.
+      if (rag.isArchitectureQuery && rag.architectureSummary && !rag.architectureSummary.startsWith('Architecture overview unavailable')) {
+        lines.push(
+          `Here is a plain-English snapshot of how this repository is organized: it groups code into distinct layers and modules centered around its main entry points. Below are the exact architectural metrics and key files we detected.`
+        );
+      } else if (topEvidence.length > 0) {
+        const primary = topEvidence[0]!;
+        const others = topEvidence.slice(1, 3).map((e) => `\`${e.path}\``);
+        const alsoText = others.length > 0 ? `, along with ${others.join(' and ')}` : '';
+        lines.push(
+          `Based on this repository's analyzed code, the best place to start is \`${primary.path}\`${primary.symbol ? ` (specifically \`${primary.symbol}\`)` : ''}${alsoText}. ${
+            primary.layer === 'auth'
+              ? 'This file sits in the authentication layer and handles user identity/session logic.'
+              : `This file belongs to the ${primary.layer} layer${primary.fanIn > 0 ? ` and is depended on by ${primary.fanIn} other component${primary.fanIn === 1 ? '' : 's'}` : ''}.`
+          }`
+        );
+      } else {
+        lines.push(
+          `I searched through the analyzed files, symbols, and dependency graph for "${question.trim()}", and didn't find a direct match in this repository. That usually means this feature lives under a different name, is handled by an external package, or isn't implemented in this codebase.`
+        );
+      }
 
       if (rag.isArchitectureQuery && rag.architectureSummary && !rag.architectureSummary.startsWith('Architecture overview unavailable')) {
+        lines.push('');
         lines.push('Architecture Overview');
         for (const row of rag.architectureSummary.split('\n').filter(Boolean)) {
           lines.push(`• ${row}`);
         }
-        lines.push('');
       }
 
-      const topEvidence = rag.evidence.slice(0, 6);
       if (topEvidence.length > 0) {
+        lines.push('');
         lines.push(
           rag.isArchitectureQuery
             ? 'Key Components & Hubs'
-            : `Most relevant components (${topEvidence.length} matched):`
+            : `Supporting Evidence (${topEvidence.length} matched):`
         );
         for (const e of topEvidence) {
           const sym = e.symbol ? `#${e.symbol}` : '';
@@ -444,13 +467,11 @@ export async function sendMessage(
           const metrics = e.fanIn || e.fanOut ? ` [in ${e.fanIn} / out ${e.fanOut}]` : '';
           lines.push(`• \`${e.path}${sym}${loc}\` — ${e.layer} layer${metrics}${e.why ? ` (${e.why})` : ''}`);
         }
-      } else {
-        lines.push('No matching files or symbols were found for this query in the analyzed graph.');
       }
 
       if (rag.dependencyContextLines.length > 0) {
         lines.push('');
-        lines.push('Connected Dependencies');
+        lines.push('How These Files Connect');
         for (const dep of rag.dependencyContextLines.slice(0, 5)) {
           lines.push(`• ${dep}`);
         }
@@ -464,7 +485,7 @@ export async function sendMessage(
       }
 
       lines.push('');
-      lines.push('Note: Powered by RepoVerse hybrid static retrieval. Add ANTHROPIC_API_KEY in backend/.env to enable live Claude prose synthesis.');
+      lines.push('Tip: For even richer conversational prose, add ANTHROPIC_API_KEY in backend/.env to enable live Claude synthesis on top of this evidence.');
       return lines.join('\n');
     };
 

@@ -32,6 +32,9 @@ const STOP_WORDS = new Set([
   'where', 'what', 'when', 'which', 'who', 'why', 'this', 'that', 'with',
   'from', 'into', 'about', 'code', 'file', 'files', 'repo', 'repository',
   'application', 'app', 'project', 'explain', 'show', 'tell', 'give', 'complete',
+  'is', 'in', 'on', 'at', 'to', 'of', 'by', 'an', 'as', 'be', 'it', 'do', 'if',
+  'or', 'so', 'no', 'up', 'we', 'my', 'me', 'us', 'am', 'be', 'handle', 'handled',
+  'handles', 'used', 'using', 'use', 'find', 'most', 'more', 'list', 'located',
 ]);
 
 const FLOW_QUERY_RE = /\b(flow|login|signup|register|auth|endpoint|request|called|pipeline|lifecycle|move|data|how does|what happens)\b/i;
