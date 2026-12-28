@@ -77,7 +77,7 @@ export function AppShell() {
         aria-label="Primary navigation"
       >
         <div className="nx-brand-row">
-          <NavLink to="/" className="nx-brand" onClick={closeMobile}>
+          <NavLink to="/welcome" className="nx-brand" onClick={closeMobile} title="Go to RepoVerse homepage">
             <span className="nx-brand__logo">
               <RepoVerseMark theme={theme} />
             </span>
@@ -278,7 +278,7 @@ export function AppShell() {
             >
               <Menu size={16} />
             </button>
-            <NavLink to="/" className="kv-topbar__ws">
+            <NavLink to="/welcome" className="kv-topbar__ws" title="Go to RepoVerse homepage">
               <span className="kv-topbar__badge">RV</span>
               <span>RepoVerse Studio</span>
             </NavLink>

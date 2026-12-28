@@ -233,7 +233,10 @@ export function ReposPage() {
                     Welcome back{user?.name ? `, ${user.name}` : ''} · Repository Intelligence Pulse
                   </p>
                   <div className="kv-pulse-big">
-                    <span>{pagination?.total ?? allRepos.length} Repositories</span>
+                    <span>
+                      {(pagination?.total ?? allRepos.length)}{' '}
+                      {(pagination?.total ?? allRepos.length) === 1 ? 'Repository' : 'Repositories'}
+                    </span>
                     <span className="kv-delta-pill">Live Index</span>
                   </div>
                   <div className="kv-pulse-meta">
