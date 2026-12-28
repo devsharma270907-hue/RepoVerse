@@ -19,6 +19,30 @@ const SUGGESTED_QUESTIONS = [
   'Which modules are most coupled?',
 ];
 
+/** Renders inline `code` segments cleanly as styled monospace chips instead of raw backticks. */
+function renderFormattedText(text: string) {
+  const parts = text.split(/(`[^`]+`)/g);
+  return parts.map((part, idx) =>
+    part.startsWith('`') && part.endsWith('`') ? (
+      <code
+        key={idx}
+        className="rv-mono"
+        style={{
+          padding: '1px 5px',
+          borderRadius: 4,
+          background: 'rgba(114, 188, 235, 0.16)',
+          color: '#18578a',
+          fontSize: '0.9em',
+        }}
+      >
+        {part.slice(1, -1)}
+      </code>
+    ) : (
+      <span key={idx}>{part}</span>
+    )
+  );
+}
+
 export function AskCodebaseView({
   analysisId,
   onSelectFile,
@@ -156,7 +180,9 @@ export function AskCodebaseView({
                     <div style={{ fontSize: 11, fontWeight: 500, color: 'var(--text-muted)', marginBottom: 4 }}>
                       {m.role === 'user' ? 'You' : m.aiUsed ? 'RepoVerse AI' : 'RepoVerse Static Retrieval'}
                     </div>
-                    <div style={{ whiteSpace: 'pre-wrap' }}>{m.content}</div>
+                    <div style={{ whiteSpace: 'pre-wrap', lineHeight: 1.65 }}>
+                      {renderFormattedText(m.content)}
+                    </div>
                     {m.citations.length > 0 ? (
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginTop: 10 }}>
                         {m.citations.map((c) => (

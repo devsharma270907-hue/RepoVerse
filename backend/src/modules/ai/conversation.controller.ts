@@ -420,12 +420,55 @@ export async function sendMessage(
       groundedCitations = buildCitationsFromEvidence(rag.evidence, 6);
     }
 
-    const answerText =
-      finalAnswer?.answer ??
-      `Based on static analysis (AI synthesis unavailable), the most relevant components for your question are: ${rag.evidence
-        .slice(0, 5)
-        .map((e) => `\`${e.path}\`${e.symbol ? ` (${e.symbol})` : ''}`)
-        .join(', ')}.`;
+    const buildRichStaticAnswer = (): string => {
+      const lines: string[] = [];
+
+      if (rag.isArchitectureQuery && rag.architectureSummary && !rag.architectureSummary.startsWith('Architecture overview unavailable')) {
+        lines.push('Architecture Overview');
+        for (const row of rag.architectureSummary.split('\n').filter(Boolean)) {
+          lines.push(`• ${row}`);
+        }
+        lines.push('');
+      }
+
+      const topEvidence = rag.evidence.slice(0, 6);
+      if (topEvidence.length > 0) {
+        lines.push(
+          rag.isArchitectureQuery
+            ? 'Key Components & Hubs'
+            : `Most relevant components (${topEvidence.length} matched):`
+        );
+        for (const e of topEvidence) {
+          const sym = e.symbol ? `#${e.symbol}` : '';
+          const loc = e.startLine ? `:${e.startLine}` : '';
+          const metrics = e.fanIn || e.fanOut ? ` [in ${e.fanIn} / out ${e.fanOut}]` : '';
+          lines.push(`• \`${e.path}${sym}${loc}\` — ${e.layer} layer${metrics}${e.why ? ` (${e.why})` : ''}`);
+        }
+      } else {
+        lines.push('No matching files or symbols were found for this query in the analyzed graph.');
+      }
+
+      if (rag.dependencyContextLines.length > 0) {
+        lines.push('');
+        lines.push('Connected Dependencies');
+        for (const dep of rag.dependencyContextLines.slice(0, 5)) {
+          lines.push(`• ${dep}`);
+        }
+      }
+
+      if (rag.executionFlowHints.length > 0) {
+        lines.push('');
+        lines.push(
+          `Likely Flow: ${rag.executionFlowHints.map((s) => `${s.step}. \`${s.path}\``).join(' → ')}`
+        );
+      }
+
+      lines.push('');
+      lines.push('Note: Powered by RepoVerse hybrid static retrieval. Add ANTHROPIC_API_KEY in backend/.env to enable live Claude prose synthesis.');
+      return lines.join('\n');
+    };
+
+    const answerText = finalAnswer?.answer ?? buildRichStaticAnswer();
 
     const executionFlow =
       finalAnswer && finalAnswer.executionFlow.length > 0
