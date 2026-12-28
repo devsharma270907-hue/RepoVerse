@@ -219,21 +219,18 @@ export function AppShell() {
         <div className="nx-nav-spacer" />
 
         <nav className="nx-nav-group">
-          <NavLink to="/settings" className={navClass} onClick={closeMobile} title="Settings">
-            {({ isActive }) => (
-              <>
-                {isActive ? (
-                  <motion.span
-                    className="nx-nav-active-bar"
-                    layoutId="nx-nav-active"
-                    transition={indicatorTransition}
-                  />
-                ) : null}
-                <Settings size={15} />
-                {!collapsed ? <span>Settings</span> : null}
-              </>
-            )}
-          </NavLink>
+          <button
+            type="button"
+            className={`nx-nav-item ${location.pathname === '/settings' ? 'nx-nav-item--active' : ''}`}
+            title="Settings"
+            onClick={() => {
+              closeMobile();
+              navigate('/settings');
+            }}
+          >
+            <Settings size={15} />
+            {!collapsed ? <span>Settings</span> : null}
+          </button>
         </nav>
 
         <div className="nx-user-rail">

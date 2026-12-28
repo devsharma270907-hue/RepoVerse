@@ -315,6 +315,7 @@ body {
 
 .tab {
   position: relative;
+  isolation: isolate;
   border-radius: 999px;
   padding: 7px 14px;
   font-size: 13px;
@@ -330,6 +331,10 @@ body {
   z-index: 1;
 }
 
+.tab > .tab__indicator {
+  z-index: 0 !important;
+}
+
 .tab:hover:not(.tab--active) {
   color: var(--kv-ink);
   background: var(--kv-surface-soft);
@@ -343,12 +348,14 @@ body {
 .tab__indicator {
   position: absolute !important;
   inset: 0 !important;
+  width: 100% !important;
   height: 100% !important;
   bottom: 0 !important;
   border-radius: 999px !important;
   background: var(--kv-ink) !important;
   box-shadow: 0 5px 14px rgba(23, 25, 29, 0.16);
   z-index: 0 !important;
+  pointer-events: none;
 }
 
 /* Smooth fade + lift whenever workspace stage content switches */

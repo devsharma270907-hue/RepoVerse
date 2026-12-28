@@ -290,7 +290,7 @@ export function Tabs<T extends string>({
             onClick={() => onChange(tab.id)}
           >
             {tab.icon ? <Icon name={tab.icon} size={15} /> : null}
-            {tab.label}
+            <span>{tab.label}</span>
             {typeof tab.count === 'number' ? <span className="tab__count">{tab.count}</span> : null}
             {isActive ? (
               <motion.span
