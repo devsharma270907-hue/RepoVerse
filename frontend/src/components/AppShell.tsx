@@ -7,7 +7,6 @@ import { AnimatedPage } from '@/components/AnimatedPage';
 import {
   Activity,
   ChevronLeft,
-  ChevronRight,
   FolderGit2,
   GitBranch,
   Layers,
@@ -96,7 +95,10 @@ export function AppShell() {
             title={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
             aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
           >
-            {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
+            <ChevronLeft
+              size={14}
+              style={{ transform: collapsed ? 'rotate(180deg)' : 'rotate(0deg)' }}
+            />
           </button>
         </div>
 
