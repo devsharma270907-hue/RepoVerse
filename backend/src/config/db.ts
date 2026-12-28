@@ -1,5 +1,5 @@
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import type { MongoMemoryServer } from 'mongodb-memory-server';
 import { env } from './env';
 import { logger } from '../utils/logger';
 
@@ -8,10 +8,11 @@ let memoryServer: MongoMemoryServer | null = null;
 export async function connectDB(): Promise<void> {
   mongoose.set('strictQuery', true);
 
-  // Dev/test convenience: spin up an in-memory MongoDB instead of Atlas/local.
-  // Never use in production (env validation rejects it there by convention).
+  // Dev/test convenience: lazy-load mongodb-memory-server ONLY when USE_MEMORY_DB=true
+  // so production builds (npm ci --omit=dev) never try to require a devDependency.
   if (env.USE_MEMORY_DB) {
-    memoryServer = await MongoMemoryServer.create();
+    const { MongoMemoryServer: MemServer } = await import('mongodb-memory-server');
+    memoryServer = await MemServer.create();
     await mongoose.connect(memoryServer.getUri('repoverse'));
   } else {
     await mongoose.connect(env.MONGODB_URI);
