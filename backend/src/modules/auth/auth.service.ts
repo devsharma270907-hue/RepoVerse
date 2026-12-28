@@ -37,6 +37,7 @@ function refreshTokenDigest(rawToken: string): string {
 export interface AuthTokens {
   accessToken: string;
   refreshToken: string;
+  persistent: boolean;
 }
 
 export interface AuthResult {
@@ -70,10 +71,11 @@ function pruneExpired(user: UserDocument): void {
 
 export async function issueTokens(
   user: UserDocument,
-  context: (SessionContext & { sessionId?: string }) = {}
+  context: (SessionContext & { sessionId?: string; persistent?: boolean }) = {}
 ): Promise<AuthTokens> {
   const userId = String(user._id);
   const sessionId = context.sessionId ?? crypto.randomUUID();
+  const persistent = Boolean(context.persistent);
   const accessToken = signAccessToken({ sub: userId, email: user.email, sid: sessionId });
   const refreshToken = signRefreshToken({ sub: userId, sessionId });
 
@@ -85,13 +87,14 @@ export async function issueTokens(
     sessionId,
     expiresAt: new Date(Date.now() + REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000),
     used: false,
+    persistent,
     createdAt: new Date(),
     ...(context.userAgent ? { userAgent: context.userAgent } : {}),
   });
   pruneExpired(user);
   await user.save();
 
-  return { accessToken, refreshToken };
+  return { accessToken, refreshToken, persistent };
 }
 
 export async function registerUser(
@@ -120,6 +123,7 @@ export async function loginUser(
   input: {
     email: string;
     password: string;
+    rememberMe?: boolean;
   },
   context: SessionContext = {}
 ): Promise<AuthResult> {
@@ -151,7 +155,10 @@ export async function loginUser(
   }
 
   await clearLoginAttempts(email);
-  const tokens = await issueTokens(user, context);
+  const tokens = await issueTokens(user, {
+    ...context,
+    persistent: Boolean(input.rememberMe),
+  });
   return { user, tokens };
 }
 
@@ -203,6 +210,7 @@ export async function rotateRefreshToken(
   matched.lastUsedAt = new Date();
   const tokens = await issueTokens(user, {
     sessionId: matched.sessionId,
+    persistent: Boolean(matched.persistent),
     userAgent: matched.userAgent,
     ...(context.userAgent ? { userAgent: context.userAgent } : {}),
   });

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { overlayVariants, popoverVariants } from '@/animations/variants';
 import { listRepos } from '@/api/endpoints';
 import { queryKeys, useSmartSearchMutation } from '@/api/hooks';
 import { useAuth } from '@/auth/AuthProvider';
@@ -108,6 +110,56 @@ export function CommandPalette() {
           icon: 'graph',
           run: () => {
             workspace.onSetView('map');
+            closePalette();
+          },
+        },
+        {
+          id: 'view-architecture',
+          group: 'Workspace',
+          label: 'Open Architectural X-Ray',
+          icon: 'code',
+          run: () => {
+            workspace.onSetView('architecture');
+            closePalette();
+          },
+        },
+        {
+          id: 'view-impact',
+          group: 'Workspace',
+          label: 'Open Change Impact Simulator',
+          icon: 'refresh',
+          run: () => {
+            workspace.onSetView('impact');
+            closePalette();
+          },
+        },
+        {
+          id: 'view-assistant',
+          group: 'Workspace',
+          label: 'Open Ask Your Codebase (AI Assistant)',
+          icon: 'sparkles',
+          run: () => {
+            workspace.onSetView('assistant');
+            closePalette();
+          },
+        },
+        {
+          id: 'view-debt',
+          group: 'Workspace',
+          label: 'Open Technical Debt Radar',
+          icon: 'health',
+          run: () => {
+            workspace.onSetView('debt');
+            closePalette();
+          },
+        },
+        {
+          id: 'view-evolution',
+          group: 'Workspace',
+          label: 'Open Repository Evolution',
+          icon: 'clock',
+          run: () => {
+            workspace.onSetView('evolution');
             closePalette();
           },
         },
@@ -244,8 +296,6 @@ export function CommandPalette() {
     setActive((index) => Math.min(index, Math.max(items.length - 1, 0)));
   }, [items.length]);
 
-  if (!open) return null;
-
   const error = search.error ? toAppError(search.error) : null;
   const groups = items.reduce<Record<string, Array<{ item: PaletteItem; index: number }>>>(
     (accumulator, item, index) => {
@@ -262,11 +312,26 @@ export function CommandPalette() {
   };
 
   return (
-    <div
-      className="palette-backdrop"
-      onMouseDown={(event) => event.target === event.currentTarget && closePalette()}
-    >
-      <div className="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          className="palette-backdrop"
+          variants={overlayVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          onMouseDown={(event) => event.target === event.currentTarget && closePalette()}
+        >
+          <motion.div
+            className="palette"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Command palette"
+            variants={popoverVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
         <div className="palette__input-row">
           <Icon name="search" size={18} />
           <input
@@ -360,7 +425,9 @@ export function CommandPalette() {
             {workspace ? 'Jump or ask — results are grounded in this analysis.' : 'Global commands'}
           </span>
         </footer>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>
   );
 }

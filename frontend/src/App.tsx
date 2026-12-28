@@ -8,11 +8,13 @@ import { ReposPage } from '@/pages/ReposPage';
 import { RepoPage } from '@/pages/RepoPage';
 import { AnalysisWorkspacePage } from '@/pages/AnalysisWorkspacePage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { LandingPage } from '@/pages/LandingPage';
 import { NotFoundPage } from '@/pages/NotFoundPage';
 
 export function App() {
   return (
     <Routes>
+      <Route path="/welcome" element={<LandingPage />} />
       <Route
         path="/login"
         element={

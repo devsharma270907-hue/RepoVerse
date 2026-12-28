@@ -9,7 +9,15 @@ import {
 import type { ReactNode } from 'react';
 import type { GraphNode } from '@/api/types';
 
-export type WorkspaceView = 'map' | 'health' | 'cycles';
+export type WorkspaceView =
+  | 'map'
+  | 'architecture'
+  | 'impact'
+  | 'assistant'
+  | 'debt'
+  | 'evolution'
+  | 'health'
+  | 'cycles';
 
 export interface WorkspacePaletteSource {
   analysisId: string;

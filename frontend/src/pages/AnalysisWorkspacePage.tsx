@@ -39,6 +39,11 @@ import { ImpactPanel } from '@/features/insights/ImpactPanel';
 import { HealthDashboard } from '@/features/insights/HealthDashboard';
 import { CyclesDashboard } from '@/features/insights/CyclesDashboard';
 import { ExplainDrawer } from '@/features/ai/ExplainDrawer';
+import { ArchitectureView } from '@/features/intelligence/ArchitectureView';
+import { ImpactSimulatorView } from '@/features/intelligence/ImpactSimulatorView';
+import { AskCodebaseView } from '@/features/intelligence/AskCodebaseView';
+import { TechnicalDebtView } from '@/features/intelligence/TechnicalDebtView';
+import { EvolutionView } from '@/features/intelligence/EvolutionView';
 import { AnalysisProgressView } from '@/features/analysis/AnalysisProgressView';
 import { usePalette } from '@/features/palette/PaletteProvider';
 import type { WorkspaceView } from '@/features/palette/PaletteProvider';
@@ -444,6 +449,11 @@ export function AnalysisWorkspacePage() {
             <Tabs
               tabs={[
                 { id: 'map', label: 'Map', icon: 'graph' },
+                { id: 'architecture', label: 'X-Ray', icon: 'code' },
+                { id: 'impact', label: 'Impact Sim', icon: 'refresh' },
+                { id: 'assistant', label: 'Ask AI', icon: 'sparkles' },
+                { id: 'debt', label: 'Debt Radar', icon: 'health' },
+                { id: 'evolution', label: 'Evolution', icon: 'clock' },
                 { id: 'health', label: 'Health', icon: 'health' },
                 {
                   id: 'cycles',
@@ -656,6 +666,29 @@ export function AnalysisWorkspacePage() {
                 ) : (
                   <EmptyState icon="graph" title="No graph data" />
                 )
+              ) : view === 'architecture' ? (
+                <ArchitectureView
+                  analysisId={analysisId ?? ''}
+                  onSelectFile={(path) => focusNode(fileKey(path))}
+                />
+              ) : view === 'impact' ? (
+                <ImpactSimulatorView
+                  analysisId={analysisId ?? ''}
+                  initialTarget={selectedPath}
+                  onSelectFile={(path) => focusNode(fileKey(path))}
+                />
+              ) : view === 'assistant' ? (
+                <AskCodebaseView
+                  analysisId={analysisId ?? ''}
+                  onSelectFile={(path) => focusNode(fileKey(path))}
+                />
+              ) : view === 'debt' ? (
+                <TechnicalDebtView
+                  analysisId={analysisId ?? ''}
+                  onSelectFile={(path) => focusNode(fileKey(path))}
+                />
+              ) : view === 'evolution' ? (
+                <EvolutionView repoId={analysis.repoId} />
               ) : view === 'health' ? (
                 <HealthDashboard
                   data={healthQuery.data}

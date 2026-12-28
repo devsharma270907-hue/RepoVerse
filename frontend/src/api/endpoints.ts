@@ -33,6 +33,7 @@ function unwrap<T>(response: AxiosResponse<ApiSuccess<T>>): T {
 export async function login(input: {
   email: string;
   password: string;
+  rememberMe?: boolean;
 }): Promise<{ user: User; accessToken: string }> {
   return unwrap(await api.post<ApiSuccess<{ user: User; accessToken: string }>>('/auth/login', input));
 }

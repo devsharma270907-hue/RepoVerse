@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '@/auth/AuthProvider';
 import { Button, ErrorNotice, Field, Input } from '@/components/ui';
 import { fieldError } from '@/lib/errors';
@@ -11,6 +14,7 @@ import type { RegisterValues } from '@/features/auth/schemas';
 export function RegisterPage() {
   const { register: registerUser, busy, error, clearError } = useAuth();
   const navigate = useNavigate();
+  const [showPassword, setShowPassword] = useState(false);
 
   const {
     register,
@@ -33,16 +37,28 @@ export function RegisterPage() {
 
   return (
     <AuthLayout
-      title="Create your account"
-      subtitle="Analyze repositories, map dependencies and explore with AI."
+      title="Create your account."
+      subtitle="Analyze repositories, map dependencies and explore with grounded AI."
       footer={
         <p>
-          Already have an account? <Link to="/login">Sign in</Link>
+          Already have an account? <Link to="/login">Sign in.</Link>
         </p>
       }
     >
-      <form className="auth-form" onSubmit={onSubmit} noValidate>
-        {error ? <ErrorNotice error={error} compact /> : null}
+      <form className="rv-auth-form" onSubmit={onSubmit} noValidate>
+        <AnimatePresence>
+          {error ? (
+            <motion.div
+              key="auth-error"
+              initial={{ opacity: 0, y: -4 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.16 }}
+            >
+              <ErrorNotice error={error} compact />
+            </motion.div>
+          ) : null}
+        </AnimatePresence>
 
         <Field label="Name" htmlFor="name" error={errors.name?.message ?? fieldError(error, 'name')}>
           <Input
@@ -64,7 +80,7 @@ export function RegisterPage() {
             id="email"
             type="email"
             autoComplete="email"
-            placeholder="you@example.com"
+            placeholder="you@company.com"
             {...register('email')}
           />
         </Field>
@@ -75,13 +91,23 @@ export function RegisterPage() {
           hint="At least 8 characters."
           error={errors.password?.message ?? fieldError(error, 'password')}
         >
-          <Input
-            id="password"
-            type="password"
-            autoComplete="new-password"
-            placeholder="••••••••"
-            {...register('password')}
-          />
+          <div className="rv-pw-wrap">
+            <Input
+              id="password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="new-password"
+              placeholder="••••••••"
+              {...register('password')}
+            />
+            <button
+              type="button"
+              className="rv-pw-toggle"
+              aria-label={showPassword ? 'Hide password' : 'Show password'}
+              onClick={() => setShowPassword((v) => !v)}
+            >
+              {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
+            </button>
+          </div>
         </Field>
 
         <Field
@@ -91,7 +117,7 @@ export function RegisterPage() {
         >
           <Input
             id="confirmPassword"
-            type="password"
+            type={showPassword ? 'text' : 'password'}
             autoComplete="new-password"
             placeholder="••••••••"
             {...register('confirmPassword')}

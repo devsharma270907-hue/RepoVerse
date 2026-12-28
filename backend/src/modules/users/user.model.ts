@@ -8,6 +8,7 @@ export interface RefreshTokenEntry {
   createdAt: Date;
   lastUsedAt?: Date; // updated when the token is rotated
   userAgent?: string; // display-only session metadata
+  persistent?: boolean; // true when issued with "Remember me"
 }
 
 export interface GithubTokenEntry {
@@ -39,6 +40,7 @@ const refreshTokenSchema = new Schema<RefreshTokenEntry>(
     createdAt: { type: Date, default: () => new Date() },
     lastUsedAt: { type: Date },
     userAgent: { type: String },
+    persistent: { type: Boolean, default: false },
   },
   { _id: false }
 );

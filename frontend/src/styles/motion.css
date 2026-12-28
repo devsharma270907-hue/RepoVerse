@@ -1,0 +1,326 @@
+/* RepoVerse centralized CSS motion tokens and micro-interaction rules */
+
+:root {
+  --motion-fast: 120ms;
+  --motion-standard: 200ms;
+  --motion-smooth: 280ms;
+  --motion-slow: 400ms;
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-in-out: cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Tactile button lift, scale & press feedback */
+.btn {
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    filter var(--motion-fast) var(--ease-out),
+    opacity var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-standard) var(--ease-out),
+    transform var(--motion-fast) var(--ease-out);
+  will-change: transform;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.02);
+    filter: brightness(1.08);
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.28);
+  }
+
+  .btn--primary:hover:not(:disabled) {
+    box-shadow: 0 4px 14px rgba(229, 72, 63, 0.28);
+  }
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: none;
+  filter: brightness(0.98);
+}
+
+.btn:disabled {
+  transition: opacity var(--motion-standard) var(--ease-out);
+}
+
+/* Tactile pills, badges, and interactive tags */
+.rv-pill--interactive,
+button.rv-pill,
+a.rv-pill,
+.nx-tag,
+.badge--interactive {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  transition:
+    transform 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    border-color 180ms var(--ease-out),
+    color 180ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+  will-change: transform;
+}
+
+.rv-pill--interactive:focus-visible,
+button.rv-pill:focus-visible,
+a.rv-pill:focus-visible {
+  outline: none;
+  box-shadow: var(--ring);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rv-pill--interactive:hover:not(:disabled),
+  button.rv-pill:hover:not(:disabled),
+  a.rv-pill:hover,
+  .nx-tag:hover,
+  .badge--interactive:hover {
+    transform: scale(1.04);
+    border-color: var(--border-strong);
+    background-color: var(--surface-hover);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.24);
+    z-index: 2;
+  }
+}
+
+.rv-pill--interactive:active:not(:disabled),
+button.rv-pill:active:not(:disabled),
+a.rv-pill:active,
+.nx-tag:active,
+.badge--interactive:active {
+  transform: scale(0.97);
+  box-shadow: none;
+}
+
+/* Interactive cards lift & border reveal */
+.rv-landing__feature,
+.nx-step,
+.nx-kpi,
+.rv-kpi {
+  transition:
+    transform 210ms var(--ease-out),
+    border-color 210ms var(--ease-out),
+    background-color 210ms var(--ease-out),
+    box-shadow 210ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .rv-landing__feature:hover,
+  .nx-step:hover,
+  .nx-kpi:hover,
+  .rv-kpi:hover {
+    transform: translateY(-4px);
+    border-color: var(--border-strong);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  }
+}
+
+/* Icon micro-interactions */
+.nx-nav-item svg {
+  transition: transform 180ms var(--ease-out), color 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nx-nav-item:hover svg {
+    transform: translateX(2px);
+  }
+}
+
+.nx-collapse-btn svg {
+  transition: transform 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nx-collapse-btn:hover svg {
+    transform: scale(1.08);
+  }
+}
+
+/* Refined input focus feedback */
+.input {
+  transition:
+    border-color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out),
+    box-shadow var(--motion-fast) var(--ease-out);
+}
+
+/* Sidebar smooth collapse & nav transitions */
+.nx-sidebar {
+  transition: width var(--motion-smooth) var(--ease-in-out);
+  will-change: width;
+}
+
+.nx-nav-item {
+  position: relative;
+  transition:
+    background-color var(--motion-fast) var(--ease-out),
+    color var(--motion-fast) var(--ease-out),
+    border-color var(--motion-fast) var(--ease-out);
+}
+
+.nx-nav-active-bar {
+  position: absolute;
+  left: -1px;
+  top: 6px;
+  bottom: 6px;
+  width: 2px;
+  border-radius: 2px;
+  background: var(--accent-red);
+}
+
+/* Tabs with smooth underline indicator */
+.tab {
+  position: relative;
+  transition:
+    color var(--motion-fast) var(--ease-out),
+    background-color var(--motion-fast) var(--ease-out);
+}
+
+.tab__indicator {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  background: var(--accent-red);
+  border-radius: 2px;
+}
+
+/* Toggle thumb springy transition */
+.toggle {
+  transition:
+    background-color var(--motion-standard) var(--ease-in-out),
+    border-color var(--motion-standard) var(--ease-in-out);
+}
+
+.toggle__thumb {
+  transition: transform var(--motion-standard) var(--ease-out);
+}
+
+/* Repository list hover feel */
+.nx-repo-row {
+  transition: background-color var(--motion-fast) var(--ease-out);
+}
+
+/* Waiting typing indicator (shown strictly while an AI request is genuinely pending) */
+.rv-typing-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.rv-typing-dots span {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--text-muted);
+  animation: rv-typing-pulse 1.1s var(--ease-in-out) infinite;
+}
+
+.rv-typing-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.rv-typing-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+@keyframes rv-typing-pulse {
+  0%, 80%, 100% {
+    opacity: 0.3;
+    transform: scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* Graph node tactile hover (non-destructive transform on inner wrapper) */
+.react-flow__node {
+  transition:
+    opacity 180ms var(--ease-out),
+    filter 180ms var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .react-flow__node:hover {
+    filter: brightness(1.08);
+    z-index: 20 !important;
+  }
+}
+
+/* Smooth animated tooltip wrapper */
+.rv-tooltip-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.rv-tooltip {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: var(--surface-elevated);
+  border: 1px solid var(--border-default);
+  color: var(--text-primary);
+  font-size: 11px;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 60;
+}
+
+/* Animated drawer overlay + panel */
+.rv-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(10, 10, 12, 0.62);
+  z-index: 80;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.rv-drawer {
+  width: min(460px, 100vw);
+  height: 100%;
+  background: var(--sidebar);
+  border-left: 1px solid var(--border-default);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Respect reduced motion globally */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .btn:hover:not(:disabled),
+  .btn:active:not(:disabled),
+  button.rv-pill:hover:not(:disabled),
+  button.rv-pill:active:not(:disabled),
+  .rv-landing__feature:hover,
+  .nx-step:hover,
+  .nx-kpi:hover,
+  .rv-kpi:hover,
+  .nx-nav-item:hover svg,
+  .nx-collapse-btn:hover svg {
+    transform: none !important;
+  }
+
+  .rv-typing-dots span {
+    animation: none;
+    opacity: 0.7;
+  }
+}

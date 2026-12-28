@@ -26,7 +26,7 @@ export interface AuthContextValue {
   status: AuthStatus;
   busy: boolean;
   error: AppError | null;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string, rememberMe?: boolean) => Promise<void>;
   register: (name: string, email: string, password: string) => Promise<void>;
   completeOAuth: (accessToken: string) => Promise<void>;
   logout: () => Promise<void>;
@@ -81,11 +81,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener(AUTH_EXPIRED_EVENT, handleExpired);
   }, []);
 
-  const login = useCallback(async (email: string, password: string) => {
+  const login = useCallback(async (email: string, password: string, rememberMe = false) => {
     setBusy(true);
     setError(null);
     try {
-      const result = await apiLogin({ email, password });
+      const result = await apiLogin({ email, password, rememberMe });
       tokenStore.set(result.accessToken);
       setUser(result.user);
       setStatus('authenticated');

@@ -11,13 +11,18 @@ const REFRESH_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
  * Refresh token travels in an HttpOnly; Secure; SameSite=Strict cookie
  * scoped to the auth path (blueprint Section 6 — Authentication).
  */
-const refreshCookieOptions = {
+const baseRefreshCookieOptions = {
   httpOnly: true,
   secure: env.NODE_ENV === 'production',
   sameSite: 'strict' as const,
   path: '/api/v1/auth',
-  maxAge: REFRESH_MAX_AGE_MS,
 };
+
+function buildRefreshCookieOptions(persistent: boolean) {
+  return persistent
+    ? { ...baseRefreshCookieOptions, maxAge: REFRESH_MAX_AGE_MS }
+    : baseRefreshCookieOptions;
+}
 
 function toPublicUser(user: UserDocument) {
   return {
@@ -44,7 +49,7 @@ export async function register(
       req.body,
       sessionContext(req)
     );
-    res.cookie(REFRESH_COOKIE, tokens.refreshToken, refreshCookieOptions);
+    res.cookie(REFRESH_COOKIE, tokens.refreshToken, buildRefreshCookieOptions(tokens.persistent));
     res.status(201).json({
       success: true,
       data: { user: toPublicUser(user), accessToken: tokens.accessToken },
@@ -64,7 +69,7 @@ export async function login(
       req.body,
       sessionContext(req)
     );
-    res.cookie(REFRESH_COOKIE, tokens.refreshToken, refreshCookieOptions);
+    res.cookie(REFRESH_COOKIE, tokens.refreshToken, buildRefreshCookieOptions(tokens.persistent));
     res.status(200).json({
       success: true,
       data: { user: toPublicUser(user), accessToken: tokens.accessToken },
@@ -89,7 +94,7 @@ export async function refresh(
       rawToken,
       sessionContext(req)
     );
-    res.cookie(REFRESH_COOKIE, tokens.refreshToken, refreshCookieOptions);
+    res.cookie(REFRESH_COOKIE, tokens.refreshToken, buildRefreshCookieOptions(tokens.persistent));
     res.status(200).json({
       success: true,
       data: { accessToken: tokens.accessToken },
@@ -109,7 +114,7 @@ export async function logout(
     if (typeof rawToken === 'string' && rawToken.length > 0) {
       await authService.logoutRefreshToken(rawToken);
     }
-    res.clearCookie(REFRESH_COOKIE, { ...refreshCookieOptions, maxAge: undefined });
+    res.clearCookie(REFRESH_COOKIE, baseRefreshCookieOptions);
     res.status(200).json({
       success: true,
       data: { message: 'Logged out' },

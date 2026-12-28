@@ -12,6 +12,9 @@ import type {
   TextareaHTMLAttributes,
 } from 'react';
 import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { indicatorTransition } from '@/animations/transitions';
+import { modalVariants, overlayVariants } from '@/animations/variants';
 import { Icon } from './Icon';
 import type { IconName } from './Icon';
 import { friendlyMessage } from '@/lib/errors';
@@ -272,22 +275,33 @@ export function Tabs<T extends string>({
   onChange: (value: T) => void;
   ariaLabel?: string;
 }) {
+  const groupId = useId();
   return (
     <div className="tabs" role="tablist" aria-label={ariaLabel}>
-      {tabs.map((tab) => (
-        <button
-          key={tab.id}
-          type="button"
-          role="tab"
-          aria-selected={value === tab.id}
-          className={['tab', value === tab.id ? 'tab--active' : ''].filter(Boolean).join(' ')}
-          onClick={() => onChange(tab.id)}
-        >
-          {tab.icon ? <Icon name={tab.icon} size={15} /> : null}
-          {tab.label}
-          {typeof tab.count === 'number' ? <span className="tab__count">{tab.count}</span> : null}
-        </button>
-      ))}
+      {tabs.map((tab) => {
+        const isActive = value === tab.id;
+        return (
+          <button
+            key={tab.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            className={['tab', isActive ? 'tab--active' : ''].filter(Boolean).join(' ')}
+            onClick={() => onChange(tab.id)}
+          >
+            {tab.icon ? <Icon name={tab.icon} size={15} /> : null}
+            {tab.label}
+            {typeof tab.count === 'number' ? <span className="tab__count">{tab.count}</span> : null}
+            {isActive ? (
+              <motion.span
+                className="tab__indicator"
+                layoutId={`tab-indicator-${groupId}`}
+                transition={indicatorTransition}
+              />
+            ) : null}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -325,22 +339,40 @@ export function Modal({
     };
   }, [open, onClose]);
 
-  if (!open) return null;
-
   return createPortal(
-    <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && onClose()}>
-      <div className={['modal', `modal--${size}`].join(' ')} role="dialog" aria-modal="true" aria-label={title}>
-        <header className="modal__header">
-          <div>
-            <h2>{title}</h2>
-            {description ? <p>{description}</p> : null}
-          </div>
-          <IconButton icon="close" label="Close" onClick={onClose} />
-        </header>
-        <div className="modal__body">{children}</div>
-        {footer ? <footer className="modal__footer">{footer}</footer> : null}
-      </div>
-    </div>,
+    <AnimatePresence>
+      {open ? (
+        <motion.div
+          className="modal-backdrop"
+          variants={overlayVariants}
+          initial="initial"
+          animate="animate"
+          exit="exit"
+          onMouseDown={(event) => event.target === event.currentTarget && onClose()}
+        >
+          <motion.div
+            className={['modal', `modal--${size}`].join(' ')}
+            role="dialog"
+            aria-modal="true"
+            aria-label={title}
+            variants={modalVariants}
+            initial="initial"
+            animate="animate"
+            exit="exit"
+          >
+            <header className="modal__header">
+              <div>
+                <h2>{title}</h2>
+                {description ? <p>{description}</p> : null}
+              </div>
+              <IconButton icon="close" label="Close" onClick={onClose} />
+            </header>
+            <div className="modal__body">{children}</div>
+            {footer ? <footer className="modal__footer">{footer}</footer> : null}
+          </motion.div>
+        </motion.div>
+      ) : null}
+    </AnimatePresence>,
     document.body
   );
 }

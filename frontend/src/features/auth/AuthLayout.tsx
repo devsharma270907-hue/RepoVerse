@@ -1,6 +1,33 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { Icon } from '@/components/Icon';
+import { motion } from 'framer-motion';
+import { Activity, Layers, Network, ShieldCheck, Sparkles } from 'lucide-react';
+import { MOTION_EASE } from '@/animations/motionTokens';
+import { RepoVerseLogo } from '@/components/RepoVerseLogo';
+import { CinematicTopology } from './CinematicTopology';
+
+const FEATURES = [
+  {
+    icon: Network,
+    title: 'Dependency Intelligence',
+    desc: 'Explore how files, modules and symbols connect.',
+  },
+  {
+    icon: Activity,
+    title: 'Change Impact',
+    desc: 'Understand the blast radius before modifying code.',
+  },
+  {
+    icon: Layers,
+    title: 'Architecture Discovery',
+    desc: 'Reveal the structure hidden inside repositories.',
+  },
+  {
+    icon: Sparkles,
+    title: 'Grounded AI',
+    desc: 'Get explanations connected to actual source code.',
+  },
+];
 
 export function AuthLayout({
   title,
@@ -14,79 +41,110 @@ export function AuthLayout({
   footer: ReactNode;
 }) {
   return (
-    <div className="auth">
-      <aside className="auth__aside">
-        <Link to="/login" className="brand brand--auth">
-          <span className="brand__mark" aria-hidden="true">
-            <Icon name="graph" size={22} />
-          </span>
-          <span className="brand__text">
-            <strong>RepoVerse</strong>
-            <em>codebase intelligence</em>
-          </span>
-        </Link>
+    <div className="rv-auth-shell">
+      <aside className="rv-auth-stage" aria-label="RepoVerse overview">
+        <CinematicTopology />
+        <div className="rv-auth-vignette" aria-hidden="true" />
 
-        <div className="auth__pitch">
-          <p className="auth__eyebrow">Understand any repository</p>
-          <h1>
-            See the codebase.
-            <br />
-            Not just the files.
-          </h1>
-          <p className="auth__lede">
-            Turn a GitHub repository into an interactive dependency map — then ask what breaks, why
-            it is slow, and where the risk actually lives.
-          </p>
-          <ul className="auth__features">
-            <li>
-              <Icon name="graph" size={18} />
-              <div>
-                <strong>Dependency map</strong>
-                <span>Files, classes and calls rendered as a navigable graph.</span>
-              </div>
-            </li>
-            <li>
-              <Icon name="impact" size={18} />
-              <div>
-                <strong>Impact analysis</strong>
-                <span>See the blast radius of a change before you make it.</span>
-              </div>
-            </li>
-            <li>
-              <Icon name="health" size={18} />
-              <div>
-                <strong>Explainable health</strong>
-                <span>Every point deducted maps to a file, a line and a symbol.</span>
-              </div>
-            </li>
-            <li>
-              <Icon name="sparkles" size={18} />
-              <div>
-                <strong>Grounded AI</strong>
-                <span>Answers cite the exact source excerpt they were built from.</span>
-              </div>
-            </li>
-          </ul>
+        {/* Subtle drifting editorial typography behind the foreground story */}
+        <div className="rv-auth-marquee" aria-hidden="true">
+          <div className="rv-auth-marquee__row rv-auth-marquee__row--left">
+            UNDERSTAND · CONNECT · TRACE · UNDERSTAND · CONNECT · TRACE ·
+          </div>
+          <div className="rv-auth-marquee__row rv-auth-marquee__row--right rv-auth-marquee__row--accent">
+            ARCHITECTURE · DISCOVER · ARCHITECTURE · DISCOVER ·
+          </div>
+          <div className="rv-auth-marquee__row rv-auth-marquee__row--left">
+            DEPENDENCIES · INTELLIGENCE · DEPENDENCIES · INTELLIGENCE ·
+          </div>
         </div>
 
-        <p className="auth__security">
-          <Icon name="shield" size={15} /> Analysis is read-only and server-side. Access tokens stay
-          in memory; refresh tokens live in HttpOnly cookies.
-        </p>
+        <div className="rv-auth-stage__inner">
+          <motion.div
+            initial={{ opacity: 0, y: -6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: MOTION_EASE.out }}
+          >
+            <Link to="/welcome" className="rv-auth-brand">
+              <RepoVerseLogo variant="dark" layout="horizontal" size={26} />
+              <span className="rv-auth-brand__tag">Codebase Intelligence</span>
+            </Link>
+          </motion.div>
+
+          <div className="rv-auth-pitch">
+            <motion.p
+              className="rv-auth-eyebrow"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.32, delay: 0.05, ease: MOTION_EASE.out }}
+            >
+              Codebase Intelligence / 01
+            </motion.p>
+
+            <motion.h1
+              className="rv-auth-hero-title"
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, delay: 0.1, ease: MOTION_EASE.out }}
+            >
+              See beyond the code.
+              <br />
+              <span>Understand the connections.</span>
+            </motion.h1>
+
+            <motion.p
+              className="rv-auth-lede"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.36, delay: 0.16, ease: MOTION_EASE.out }}
+            >
+              Transform complex repositories into navigable architecture. Discover dependencies,
+              trace change impact and understand what actually happens inside your codebase.
+            </motion.p>
+
+            <motion.ul
+              className="rv-auth-features"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.38, delay: 0.22, ease: MOTION_EASE.out }}
+            >
+              {FEATURES.map(({ icon: FeatureIcon, title: featTitle, desc }) => (
+                <li key={featTitle}>
+                  <FeatureIcon size={15} />
+                  <div>
+                    <strong>{featTitle}</strong>
+                    <span>{desc}</span>
+                  </div>
+                </li>
+              ))}
+            </motion.ul>
+          </div>
+
+          <p className="rv-auth-security">
+            <ShieldCheck size={14} />
+            Read-only server-side analysis · Access tokens in memory · Refresh tokens in HttpOnly cookies
+          </p>
+        </div>
       </aside>
 
-      <main className="auth__panel">
-        <div className="auth__card">
-          <header className="auth__header">
+      <main className="rv-auth-panel">
+        <motion.div
+          className="rv-auth-form-wrap"
+          initial={{ opacity: 0, y: 12, scale: 0.99 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: 0.3, ease: MOTION_EASE.out }}
+        >
+          <header className="rv-auth-header">
             <h2>{title}</h2>
             <p>{subtitle}</p>
           </header>
           {children}
-          <footer className="auth__footer">{footer}</footer>
-        </div>
-        <p className="auth__legal">
-          RepoVerse analyzes public repositories. AI explanations are guidance grounded in the graph,
-          not authoritative documentation — always verify against the source.
+          <footer className="rv-auth-footer">{footer}</footer>
+        </motion.div>
+
+        <p className="rv-auth-legal">
+          AI explanations are grounded in the repository dependency graph — always verify critical
+          decisions against source.
         </p>
       </main>
     </div>

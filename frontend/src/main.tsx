@@ -2,6 +2,7 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MotionConfig } from 'framer-motion';
 import { App } from './App';
 import { AuthProvider } from '@/auth/AuthProvider';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
@@ -9,6 +10,10 @@ import { isClientError } from '@/api/client';
 import { PaletteProvider } from '@/features/palette/PaletteProvider';
 import { ThemeProvider } from '@/lib/theme';
 import '@/styles/global.css';
+import '@/styles/intelligence.css';
+import '@/styles/nexus.css';
+import '@/styles/motion.css';
+import '@/styles/auth.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -28,15 +33,17 @@ createRoot(container).render(
   <StrictMode>
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <ThemeProvider>
-          <AuthProvider>
-            <BrowserRouter>
-              <PaletteProvider>
-                <App />
-              </PaletteProvider>
-            </BrowserRouter>
-          </AuthProvider>
-        </ThemeProvider>
+        <MotionConfig reducedMotion="user">
+          <ThemeProvider>
+            <AuthProvider>
+              <BrowserRouter>
+                <PaletteProvider>
+                  <App />
+                </PaletteProvider>
+              </BrowserRouter>
+            </AuthProvider>
+          </ThemeProvider>
+        </MotionConfig>
       </QueryClientProvider>
     </ErrorBoundary>
   </StrictMode>
