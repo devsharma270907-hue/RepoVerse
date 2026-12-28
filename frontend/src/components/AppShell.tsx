@@ -341,11 +341,9 @@ export function AppShell() {
           </button>
         </header>
         <main className="app-content">
-          <AnimatePresence mode="wait" initial={false}>
-            <AnimatedPage key={location.pathname}>
-              <Outlet />
-            </AnimatedPage>
-          </AnimatePresence>
+          <AnimatedPage key={location.pathname}>
+            <Outlet />
+          </AnimatedPage>
         </main>
       </div>
 
