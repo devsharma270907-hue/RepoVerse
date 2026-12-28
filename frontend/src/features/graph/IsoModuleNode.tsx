@@ -45,8 +45,10 @@ export const IsoModuleNode = memo(function IsoModuleNode({ id, data }: NodeProps
       onClick={() => d.onDrill?.(id)}
       title={`Click to inspect ${d.label} (${d.fileCount} files)`}
     >
-      <Handle type="target" position={Position.Left} className="iso-handle" />
-      <Handle type="target" position={Position.Top} id="top-t" className="iso-handle" />
+      <Handle type="target" position={Position.Left} id="l-t" className="iso-handle" />
+      <Handle type="target" position={Position.Right} id="r-t" className="iso-handle" />
+      <Handle type="target" position={Position.Top} id="t-t" className="iso-handle" />
+      <Handle type="target" position={Position.Bottom} id="b-t" className="iso-handle" />
 
       {/* Rotated isometric dashed diamond tile */}
       <div
@@ -79,8 +81,10 @@ export const IsoModuleNode = memo(function IsoModuleNode({ id, data }: NodeProps
         </div>
       </div>
 
-      <Handle type="source" position={Position.Right} className="iso-handle" />
-      <Handle type="source" position={Position.Bottom} id="bot-s" className="iso-handle" />
+      <Handle type="source" position={Position.Right} id="r-s" className="iso-handle" />
+      <Handle type="source" position={Position.Left} id="l-s" className="iso-handle" />
+      <Handle type="source" position={Position.Top} id="t-s" className="iso-handle" />
+      <Handle type="source" position={Position.Bottom} id="b-s" className="iso-handle" />
     </div>
   );
 });

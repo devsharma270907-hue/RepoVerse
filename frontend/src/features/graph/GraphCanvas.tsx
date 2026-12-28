@@ -92,7 +92,7 @@ function GraphCanvasInner({
 }: GraphCanvasProps) {
   const { fitView, setCenter } = useReactFlow();
   const [viewMode, setViewMode] = useState<ViewMode>(graph.nodes.length > 14 ? 'modules' : 'files');
-  const [drillModule, setDrillModule] = useState<string | null>(null);
+  const [drillPath, setDrillPath] = useState<string | null>(null);
   const [layoutMode, setLayoutMode] = useState<GraphLayoutMode>('lr');
   const [showLabels, setShowLabels] = useState(true);
   const [showMiniMap, setShowMiniMap] = useState(false);
@@ -101,60 +101,95 @@ function GraphCanvasInner({
   const visibleNodes = useMemo(
     () =>
       graph.nodes.filter((node) => {
-        if (node.kind === 'repo') return viewMode === 'files' && !drillModule;
+        if (node.kind === 'repo') return viewMode === 'files' && !drillPath;
         if (kindFilter && kindFilter.size > 0 && !kindFilter.has(node.kind)) return false;
-        if (drillModule && moduleKeyOf(node) !== drillModule) return false;
+        if (drillPath && !(node.path ?? '').startsWith(`${drillPath}/`) && moduleKeyOf(node) !== drillPath) return false;
         return true;
       }),
-    [graph.nodes, kindFilter, drillModule, viewMode]
+    [graph.nodes, kindFilter, drillPath, viewMode]
   );
 
-  // ── 1. Isometric Architecture Module View (matches reference diagram!) ──
+  // ── 1. Isometric Architecture Module / Sub-Folder View (drillable!) ───
   const moduleGraph = useMemo(() => {
-    const groups = new Map<string, { nodes: GraphNode[]; fanIn: number; fanOut: number }>();
+    const groups = new Map<string, { nodes: GraphNode[]; fanIn: number; fanOut: number; hasChildren: boolean }>();
     const nodeToGroup = new Map<string, string>();
+    const prefix = drillPath ? `${drillPath}/` : '';
 
     for (const n of graph.nodes) {
       if (n.kind === 'repo') continue;
-      const key = moduleKeyOf(n);
+      const p = n.path ?? filePathOfKey(n.id) ?? '';
+      if (drillPath && !p.startsWith(prefix)) continue;
+
+      const rel = drillPath ? p.slice(prefix.length) : p;
+      const parts = rel.split('/').filter(Boolean);
+      const isSubfolder = parts.length > 1;
+      const key = isSubfolder ? (drillPath ? `${drillPath}/${parts[0]}` : parts[0]!) : (drillPath ? p : 'root');
       nodeToGroup.set(n.id, key);
-      const g = groups.get(key) ?? { nodes: [], fanIn: 0, fanOut: 0 };
+      const g = groups.get(key) ?? { nodes: [], fanIn: 0, fanOut: 0, hasChildren: false };
       g.nodes.push(n);
       g.fanIn += n.fanIn;
       g.fanOut += n.fanOut;
+      if (isSubfolder) g.hasChildren = true;
       groups.set(key, g);
     }
 
     const keys = [...groups.keys()].sort((a, b) => groups.get(b)!.nodes.length - groups.get(a)!.nodes.length);
 
-    // Spacious diamond constellation coordinates (staggered like the reference architecture map)
+    // Spacious diamond constellation coordinates
     const cols = keys.length <= 4 ? 2 : keys.length <= 9 ? 3 : 4;
     const xStep = 360;
-    const yStep = 250;
+    const yStep = 240;
 
+    const posById = new Map<string, { x: number; y: number }>();
     const modNodes: Node[] = keys.map((key, idx) => {
       const col = idx % cols;
       const row = Math.floor(idx / cols);
-      const staggerX = row % 2 === 1 ? xStep * 0.42 : 0;
-      const staggerY = col % 2 === 1 ? 38 : 0;
+      const staggerX = row % 2 === 1 ? xStep * 0.38 : 0;
+      const staggerY = col % 2 === 1 ? 36 : 0;
+      const pos = { x: 80 + col * xStep + staggerX, y: 60 + row * yStep + staggerY };
+      posById.set(key, pos);
       const g = groups.get(key)!;
+      const displayLabel = drillPath ? key.slice(prefix.length) : key;
       return {
         id: key,
         type: 'isoModule',
-        position: { x: 80 + col * xStep + staggerX, y: 60 + row * yStep + staggerY },
+        position: pos,
         data: {
-          label: key,
+          label: displayLabel,
           fileCount: g.nodes.length,
           fanIn: g.fanIn,
           fanOut: g.fanOut,
           theme: ISO_THEMES[idx % ISO_THEMES.length]!,
           onDrill: (gk: string) => {
-            setDrillModule(gk);
-            setViewMode('files');
+            const info = groups.get(gk);
+            if (info?.hasChildren) {
+              setDrillPath(gk);
+            } else if (info?.nodes.length === 1) {
+              onSelect(info.nodes[0]!.id);
+            } else {
+              setDrillPath(gk);
+              setViewMode('files');
+            }
           },
         } satisfies IsoModuleData,
       };
     });
+
+    const pickHandles = (fromId: string, toId: string) => {
+      const a = posById.get(fromId);
+      const b = posById.get(toId);
+      if (!a || !b) return { sourceHandle: 'r-s', targetHandle: 'l-t' };
+      const dx = b.x - a.x;
+      const dy = b.y - a.y;
+      if (Math.abs(dx) >= Math.abs(dy)) {
+        return dx >= 0
+          ? { sourceHandle: 'r-s', targetHandle: 'l-t' }
+          : { sourceHandle: 'l-s', targetHandle: 'r-t' };
+      }
+      return dy >= 0
+        ? { sourceHandle: 'b-s', targetHandle: 't-t' }
+        : { sourceHandle: 't-s', targetHandle: 'b-t' };
+    };
 
     // Aggregate real module-to-module edges
     const edgeCounts = new Map<string, { from: string; to: string; count: number; kind: GraphEdgeKind }>();
@@ -171,10 +206,13 @@ function GraphCanvasInner({
     const modEdges: Edge[] = [...edgeCounts.values()].map((e, i) => {
       const color = EDGE_COLORS[e.kind];
       const dashed = e.kind === 'calls' || e.kind === 'defines' || i % 3 === 2;
+      const handles = pickHandles(e.from, e.to);
       return {
         id: `mod-${e.from}-${e.to}-${e.kind}`,
         source: e.from,
         target: e.to,
+        sourceHandle: handles.sourceHandle,
+        targetHandle: handles.targetHandle,
         type: 'default',
         label: showLabels ? `${e.kind} (${e.count})` : undefined,
         style: {
@@ -188,17 +226,19 @@ function GraphCanvasInner({
       };
     });
 
-    // If a repo uses dynamic/CommonJS requires leaving 0 cross-module edges,
-    // connect top-level folders to `root` visually as structural containment edges labeled "contains".
-    if (modEdges.length === 0 && keys.includes('root') && keys.length > 1) {
+    // Fallback structural edges from root/first node when a folder has zero static cross-imports
+    if (modEdges.length === 0 && !drillPath && keys.includes('root') && keys.length > 1) {
       for (const k of keys) {
         if (k === 'root') continue;
         const count = groups.get(k)!.nodes.length;
         const color = k.includes('test') ? '#1b6fc7' : k.includes('example') ? '#d96b20' : '#1d7a3c';
+        const handles = pickHandles('root', k);
         modEdges.push({
           id: `struct-root-${k}`,
           source: 'root',
           target: k,
+          sourceHandle: handles.sourceHandle,
+          targetHandle: handles.targetHandle,
           type: 'default',
           label: showLabels ? `${count} files` : undefined,
           style: { stroke: color, strokeWidth: 2, strokeDasharray: k.includes('test') ? '7 5' : undefined },
@@ -210,7 +250,7 @@ function GraphCanvasInner({
     }
 
     return { modNodes, modEdges };
-  }, [graph.nodes, graph.edges, showLabels]);
+  }, [graph.nodes, graph.edges, showLabels, drillPath, onSelect]);
 
   // ── 2. Detailed File / Symbol View ─────────────────────────────────────
   const visibleIds = useMemo(() => new Set(visibleNodes.map((n) => n.id)), [visibleNodes]);
@@ -292,8 +332,8 @@ function GraphCanvasInner({
   const handleNodeClick = useCallback(
     (_event: React.MouseEvent, node: Node) => {
       if (node.type === 'isoModule') {
-        setDrillModule(node.id);
-        setViewMode('files');
+        const d = node.data as IsoModuleData;
+        d.onDrill?.(node.id);
         return;
       }
       onSelect(node.id);
@@ -313,7 +353,7 @@ function GraphCanvasInner({
       void fitView({ padding: viewMode === 'modules' ? 0.16 : 0.12, duration: 280 });
     }, 60);
     return () => window.clearTimeout(timer);
-  }, [viewMode, drillModule, level, kindFilter, layoutMode, fullscreen, fitView]);
+  }, [viewMode, drillPath, level, kindFilter, layoutMode, fullscreen, fitView]);
 
   const activeNodes = viewMode === 'modules' ? moduleGraph.modNodes : fileNodes;
   const activeEdges = viewMode === 'modules' ? moduleGraph.modEdges : fileEdges;
@@ -354,18 +394,19 @@ function GraphCanvasInner({
         ) : null}
       </ReactFlow>
 
-      {/* Back to Architecture pill when drilled into a folder */}
-      {drillModule ? (
+      {/* Back pill when drilled into a module/subfolder */}
+      {drillPath ? (
         <button
           type="button"
           className="am-tool-btn am-tool-btn--active"
           style={{ position: 'absolute', top: 14, left: 14, zIndex: 16 }}
           onClick={() => {
-            setDrillModule(null);
+            const idx = drillPath.lastIndexOf('/');
+            setDrillPath(idx > 0 ? drillPath.slice(0, idx) : null);
             setViewMode('modules');
           }}
         >
-          <ArrowLeft size={13} /> Back to Architecture
+          <ArrowLeft size={13} /> {drillPath.includes('/') ? `Back (${drillPath.slice(0, drillPath.lastIndexOf('/'))})` : 'Back to Architecture'}
         </button>
       ) : null}
 
@@ -375,7 +416,7 @@ function GraphCanvasInner({
           type="button"
           className={`am-tool-btn ${viewMode === 'modules' ? 'am-tool-btn--active' : ''}`}
           onClick={() => {
-            setDrillModule(null);
+            setDrillPath(null);
             setViewMode('modules');
           }}
         >
