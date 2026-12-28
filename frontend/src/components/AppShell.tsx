@@ -38,8 +38,8 @@ function initials(name: string): string {
 }
 
 /** Official RepoVerse Modular Open Cube mark. */
-function RepoVerseMark() {
-  return <RepoVerseCube variant="dark" size={20} />;
+function RepoVerseMark({ theme }: { theme: 'light' | 'dark' }) {
+  return <RepoVerseCube variant={theme === 'dark' ? 'dark' : 'light'} size={20} />;
 }
 
 export function AppShell() {
@@ -68,7 +68,7 @@ export function AppShell() {
         <div className="nx-brand-row">
           <NavLink to="/" className="nx-brand" onClick={closeMobile}>
             <span className="nx-brand__logo">
-              <RepoVerseMark />
+              <RepoVerseMark theme={theme} />
             </span>
             {!collapsed ? (
               <span>

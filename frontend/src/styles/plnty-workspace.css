@@ -1,0 +1,246 @@
+/* ==========================================================================
+   RepoVerse — Unified Plnty-Inspired Light Workspace Theme
+   Background: #F8F8F6 · Cards: #FFFFFF · Ink: #171717 · Borders: #E7E7E4
+   Accents: Orange #F15A24 · Sky #72BCEB · Yellow #E9BD32 · Violet #7650E9 · Green #83B34A
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Core Plnty Light Surfaces */
+  --background: #f8f8f6;
+  --sidebar: #ffffff;
+  --surface: #ffffff;
+  --surface-elevated: #f3f3f0;
+  --surface-hover: #efefeb;
+
+  /* Typography */
+  --text-primary: #171717;
+  --text-secondary: #555555;
+  --text-muted: #777777;
+  --text-inverse: #ffffff;
+
+  /* Borders */
+  --border-subtle: #ecece9;
+  --border-default: #e2e2de;
+  --border-strong: #c8c8c3;
+
+  /* Colourful Plnty Accents */
+  --accent-orange: #f15a24;
+  --accent-sky: #72bceb;
+  --accent-yellow: #e9bd32;
+  --accent-violet: #7650e9;
+  --accent-green: #83b34a;
+
+  /* Mapped Primary & Semantic Tokens */
+  --accent-red: #f15a24;
+  --accent-red-hover: #d94a17;
+  --accent-primary: #f15a24;
+  --accent-hover: #d94a17;
+  --accent-muted: rgba(241, 90, 36, 0.12);
+
+  --accent-olive: #83b34a;
+  --accent-brass: #e9bd32;
+  --accent-steel: #72bceb;
+
+  --success: #5d8a2d;
+  --warning: #b38909;
+  --danger: #d94218;
+  --info: #2279b0;
+
+  /* Legacy global.css variables */
+  --bg: #f8f8f6;
+  --bg-grad-a: #f8f8f6;
+  --bg-grad-b: #f8f8f6;
+  --surface-2: #ffffff;
+  --surface-3: #f3f3f0;
+  --border: #e2e2de;
+  --text: #171717;
+  --text-dim: #777777;
+  --primary: #171717;
+  --primary-strong: #2b2b2b;
+  --primary-soft: rgba(23, 23, 23, 0.06);
+  --primary-contrast: #ffffff;
+  --accent: #f15a24;
+  --success-soft: rgba(131, 179, 74, 0.15);
+  --warning-soft: rgba(233, 189, 50, 0.18);
+  --danger-soft: rgba(241, 90, 36, 0.12);
+  --violet: #7650e9;
+  --violet-soft: rgba(118, 80, 233, 0.12);
+  --cyan: #72bceb;
+  --cyan-soft: rgba(114, 188, 235, 0.18);
+
+  --graph-grid: #e4e4e0;
+  --graph-minimap-mask: rgba(248, 248, 246, 0.85);
+  --graph-node-bg: #ffffff;
+
+  /* intelligence.css variables */
+  --rv-bg: #f8f8f6;
+  --rv-bg-2: #ffffff;
+  --rv-surface: #ffffff;
+  --rv-hover: #f3f3f0;
+  --rv-border: #e2e2de;
+  --rv-accent: #7650e9;
+  --rv-cyan: #2279b0;
+  --rv-success: #5d8a2d;
+  --rv-warn: #b38909;
+  --rv-danger: #d94218;
+  --rv-text: #171717;
+  --rv-text-2: #555555;
+  --rv-muted: #777777;
+
+  --ring: 0 0 0 3px rgba(241, 90, 36, 0.22);
+}
+
+/* Optional dark mode toggle still works cleanly */
+[data-theme="dark"] {
+  color-scheme: dark;
+  --background: #111214;
+  --sidebar: #17181a;
+  --surface: #1b1d20;
+  --surface-elevated: #24272b;
+  --surface-hover: #2c3035;
+  --text-primary: #f1efea;
+  --text-secondary: #b2b2ae;
+  --text-muted: #81858a;
+  --text-inverse: #111214;
+  --border-subtle: #26292d;
+  --border-default: #35393e;
+  --border-strong: #4b5056;
+  --bg: #111214;
+  --bg-grad-a: #111214;
+  --bg-grad-b: #111214;
+  --surface-2: #17181a;
+  --surface-3: #24272b;
+  --border: #35393e;
+  --text: #f1efea;
+  --text-dim: #81858a;
+  --primary: #f15a24;
+  --primary-strong: #ff6e3a;
+  --primary-contrast: #ffffff;
+  --graph-grid: #23262a;
+  --graph-minimap-mask: rgba(17, 18, 20, 0.86);
+  --graph-node-bg: #1b1d20;
+  --rv-bg: #111214;
+  --rv-bg-2: #17181a;
+  --rv-surface: #1b1d20;
+  --rv-hover: #2c3035;
+  --rv-border: #35393e;
+  --rv-text: #f1efea;
+  --rv-text-2: #b2b2ae;
+  --rv-muted: #81858a;
+}
+
+/* Crisp light-mode refinements */
+body {
+  background: var(--background);
+  color: var(--text-primary);
+}
+
+.nx-sidebar {
+  background: var(--sidebar);
+  border-right: 1px solid var(--border-default);
+}
+
+.nx-brand__logo {
+  background: var(--background);
+  border: 1px solid var(--border-default);
+}
+
+.nx-nav-item--active {
+  background: rgba(241, 90, 36, 0.08);
+  color: var(--text-primary);
+  border-color: rgba(241, 90, 36, 0.18);
+}
+
+.nx-nav-item--active svg {
+  color: var(--accent-orange);
+}
+
+.nx-nav-active-bar {
+  background: var(--accent-orange);
+}
+
+.btn--primary {
+  background: #171717;
+  border-color: #171717;
+  color: #ffffff;
+}
+
+.btn--primary:hover:not(:disabled) {
+  background: #2b2b2b;
+  border-color: #2b2b2b;
+  box-shadow: 0 6px 16px rgba(23, 23, 23, 0.16);
+}
+
+.nx-kpi,
+.rv-kpi,
+.nx-step,
+.nx-repo-list,
+.card,
+.workspace__stage,
+.workspace__rail {
+  box-shadow: 0 2px 10px rgba(23, 23, 23, 0.03);
+}
+
+.rv-pill--accent {
+  background: rgba(118, 80, 233, 0.1);
+  border-color: rgba(118, 80, 233, 0.3);
+  color: #5431c4;
+}
+
+.rv-pill--steel,
+.rv-pill--cyan {
+  background: rgba(114, 188, 235, 0.18);
+  border-color: rgba(114, 188, 235, 0.45);
+  color: #1c6694;
+}
+
+.rv-pill--success {
+  background: rgba(131, 179, 74, 0.16);
+  border-color: rgba(131, 179, 74, 0.45);
+  color: #4a6f20;
+}
+
+.rv-pill--warning,
+.rv-pill--warn {
+  background: rgba(233, 189, 50, 0.22);
+  border-color: rgba(233, 189, 50, 0.55);
+  color: #846404;
+}
+
+.rv-pill--danger {
+  background: rgba(241, 90, 36, 0.12);
+  border-color: rgba(241, 90, 36, 0.4);
+  color: #c13d0f;
+}
+
+.rv-chat-msg--user {
+  background: #f3f3f0;
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.rv-chat-msg--assistant {
+  background: #ffffff;
+  border-color: var(--border-default);
+  color: var(--text-primary);
+}
+
+.gnode {
+  background: var(--graph-node-bg);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+  box-shadow: 0 2px 8px rgba(23, 23, 23, 0.06);
+}
+
+.gnode--selected {
+  border-color: var(--accent-orange) !important;
+  box-shadow: 0 0 0 3px rgba(241, 90, 36, 0.22) !important;
+}
+
+.gnode--class { border-left: 3px solid #7650e9; }
+.gnode--function { border-left: 3px solid #72bceb; }
+.gnode--method { border-left: 3px solid #83b34a; }
+.gnode--file { border-left: 3px solid #e9bd32; }
+.gnode--repo { border-left: 3px solid #f15a24; }

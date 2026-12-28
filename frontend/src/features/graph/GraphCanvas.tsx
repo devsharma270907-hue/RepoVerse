@@ -34,10 +34,10 @@ export interface GraphCanvasProps {
 }
 
 const EDGE_COLORS: Record<GraphEdgeKind, string> = {
-  imports: '#656a70',
-  calls: '#929da7',
-  defines: '#c9a574',
-  extends: '#e5483f',
+  imports: '#9a9a95',
+  calls: '#72bceb',
+  defines: '#7650e9',
+  extends: '#f15a24',
 };
 
 const EDGE_DASH: Partial<Record<GraphEdgeKind, string>> = {
@@ -320,12 +320,12 @@ function GraphCanvasInner({
             maskColor="var(--graph-minimap-mask)"
             nodeColor={(node) => {
               const kind = String(node.className ?? '');
-              if (kind.includes('gnode--selected')) return '#e5483f';
-              if (kind.includes('gnode--class')) return '#c9a574';
-              if (kind.includes('gnode--function')) return '#929da7';
-              if (kind.includes('gnode--method')) return '#89977d';
-              if (kind.includes('gnode--repo')) return '#f1efea';
-              return '#656a70';
+              if (kind.includes('gnode--selected')) return '#f15a24';
+              if (kind.includes('gnode--class')) return '#7650e9';
+              if (kind.includes('gnode--function')) return '#72bceb';
+              if (kind.includes('gnode--method')) return '#83b34a';
+              if (kind.includes('gnode--repo')) return '#f15a24';
+              return '#e9bd32';
             }}
           />
         ) : null}

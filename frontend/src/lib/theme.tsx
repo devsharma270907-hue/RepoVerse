@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 
 export type Theme = 'dark' | 'light';
 
-const STORAGE_KEY = 'repoverse:theme';
+const STORAGE_KEY = 'repoverse:theme:v2';
 
 interface ThemeContextValue {
   theme: Theme;
@@ -14,12 +14,10 @@ interface ThemeContextValue {
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 function initialTheme(): Theme {
-  if (typeof window === 'undefined') return 'dark';
+  if (typeof window === 'undefined') return 'light';
   const stored = window.localStorage.getItem(STORAGE_KEY);
   if (stored === 'dark' || stored === 'light') return stored;
-  return window.matchMedia?.('(prefers-color-scheme: light)').matches
-    ? 'light'
-    : 'dark';
+  return 'light';
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -30,7 +28,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     window.localStorage.setItem(STORAGE_KEY, theme);
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) {
-      meta.setAttribute('content', theme === 'dark' ? '#0b0f17' : '#f6f7fb');
+      meta.setAttribute('content', theme === 'dark' ? '#111214' : '#f8f8f6');
     }
   }, [theme]);
 
